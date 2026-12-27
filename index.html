@@ -381,6 +381,10 @@
 
     const $ = id => document.getElementById(id);
     const sKey = k => `chibi_${me?.id || 'anon'}_${k}`;
+    function isRegisteredProfile(p) {
+      return Boolean(p && p.id && typeof p.handle === 'string' && p.handle.trim().length > 0);
+    }
+
     function loadSocial() {
       try {
         followedIds = new Set(JSON.parse(localStorage.getItem(sKey('follows')) || '[]'));
@@ -576,7 +580,9 @@
       $('viewFind').classList.toggle('hidden', t !== 'find');
       $('viewProfile').classList.toggle('hidden', t !== 'profile');
       if (t === 'chat') { renderRooms(); renderMessages(); }
-      if (t === 'find') renderPeople();
+      if (t === 'find') {
+        refreshRegisteredProfiles().then(() => { renderPeople(); renderStage(); });
+      }
     }
     document.querySelectorAll('.tab-btn').forEach(btn => btn.onclick = () => switchTab(btn.dataset.tab));
 
@@ -608,7 +614,7 @@
 
     async function persistMe(pos) {
       if (!me) return;
-      const cur = profiles[me.id] || { id: me.id, handle: me.email.split('@')[0], x: 45, y: 76 };
+      const cur = profiles[me.id] || { id: me.id, handle: me.email.split('@')[0].replace(/[^a-zA-Z0-9_]/g, '').toLowerCase(), x: 45, y: 76 };
       const payload = { id: me.id, handle: cur.handle, x: pos ? pos.x : (cur.x ?? 45), y: pos ? pos.y : (cur.y ?? 76), color: packLook(myLook) };
       profiles[me.id] = { ...cur, ...payload };
       syncUI(); renderStage();
@@ -626,64 +632,69 @@
 
     document.querySelectorAll('[data-social]').forEach(btn => {
       btn.onclick = async () => {
-        if (!me || !selectedTargetId) return;
-        const targetName = profiles[selectedTargetId]?.handle || 'user';
+        if (!me || !selectedTargetId || !profiles[selectedTargetId]) return;
+        const targetName = profiles[selectedTargetId].handle;
         const mode = btn.dataset.social;
         const txt = mode === 'hold' ? `🤝 Đang nắm tay @${targetName}` : mode === 'highfive' ? `🙌 High-five với @${targetName}!` : `🫂 Đang ôm vai @${targetName}`;
         tempSocialNote = txt;
         renderStage();
-        await sb.from('messages').insert({ sender_id: me.id, content: txt });
+        const { data, error } = await sb.from('messages').insert({ sender_id: me.id, content: txt }).select().single();
+        if (!error && data) pushMessageUnique(data);
       };
     });
 
     function renderStage() {
       const stage = $('stage');
       stage.querySelectorAll('.avatar').forEach(n => n.remove());
-      Object.values(profiles).forEach(p => {
-        const look = unpackLook(p.color), isMe = me && p.id === me.id;
-        const el = document.createElement('div');
-        el.className = 'avatar act-' + look.action + (isMe ? ' is-me' : '');
-        el.style.left = (p.x ?? 45) + '%'; el.style.top = (p.y ?? 76) + '%';
-        const fx = (isMe && tempSocialNote) ? tempSocialNote : `${accIcon(look.acc)} ${actionIcon(look.action)}`.trim();
-        const pet = petIcon(look.pet);
-        el.innerHTML = `<div class="fx-bubble">${fx}</div><div class="tag">@${p.handle || 'user'}${isMe ? ' (bạn)' : ''}</div>${drawChibi(look)}${pet ? `<div class="pet-badge">${pet}</div>` : ''}`;
-        el.onclick = ev => {
-          ev.stopPropagation();
-          if (!isMe) {
-            selectedTargetId = p.id;
-            $('targetInfo').textContent = `Đang chọn tương tác với @${p.handle || 'user'}`;
-          }
-        };
-        stage.appendChild(el);
-      });
+      Object.values(profiles)
+        .filter(isRegisteredProfile)
+        .forEach(p => {
+          const look = unpackLook(p.color), isMe = me && p.id === me.id;
+          const el = document.createElement('div');
+          el.className = 'avatar act-' + look.action + (isMe ? ' is-me' : '');
+          el.style.left = (p.x ?? 45) + '%'; el.style.top = (p.y ?? 76) + '%';
+          const fx = (isMe && tempSocialNote) ? tempSocialNote : `${accIcon(look.acc)} ${actionIcon(look.action)}`.trim();
+          const pet = petIcon(look.pet);
+          el.innerHTML = `<div class="fx-bubble">${fx}</div><div class="tag">@${p.handle}${isMe ? ' (bạn)' : ''}</div>${drawChibi(look)}${pet ? `<div class="pet-badge">${pet}</div>` : ''}`;
+          el.onclick = ev => {
+            ev.stopPropagation();
+            if (!isMe) {
+              selectedTargetId = p.id;
+              $('targetInfo').textContent = `Đang chọn tương tác với @${p.handle}`;
+            }
+          };
+          stage.appendChild(el);
+        });
     }
 
     function renderPeople() {
       const q = $('searchHandle').value.trim().toLowerCase().replace(/^@/, '');
       const box = $('peopleList'); box.innerHTML = '';
-      Object.values(profiles).forEach(p => {
-        const h = (p.handle || '').toLowerCase();
-        if (q && !h.includes(q)) return;
-        const row = document.createElement('div'); row.className = 'person-row';
-        const isMe = me && p.id === me.id;
-        row.innerHTML = `<span><b>@${p.handle || 'user'}</b>${isMe ? ' · Bạn' : ''}</span>`;
-        if (!isMe) {
-          const wrap = document.createElement('div'); wrap.style.display = 'flex'; wrap.style.gap = '6px';
-          const done = followedIds.has(p.id);
-          if (done) {
-            const mBtn = document.createElement('button'); mBtn.className = 'chip'; mBtn.textContent = 'Nhắn tin';
-            mBtn.onclick = () => { activeRoom = { type: 'dm', id: dmRoomId(me.id, p.id), label: `👤 @${p.handle || 'user'}` }; switchTab('chat'); };
-            wrap.appendChild(mBtn);
+      Object.values(profiles)
+        .filter(isRegisteredProfile)
+        .forEach(p => {
+          const h = p.handle.toLowerCase();
+          if (q && !h.includes(q)) return;
+          const row = document.createElement('div'); row.className = 'person-row';
+          const isMe = me && p.id === me.id;
+          row.innerHTML = `<span><b>@${p.handle}</b>${isMe ? ' · Bạn' : ''}</span>`;
+          if (!isMe) {
+            const wrap = document.createElement('div'); wrap.style.display = 'flex'; wrap.style.gap = '6px';
+            const done = followedIds.has(p.id);
+            if (done) {
+              const mBtn = document.createElement('button'); mBtn.className = 'chip'; mBtn.textContent = 'Nhắn tin';
+              mBtn.onclick = () => { activeRoom = { type: 'dm', id: dmRoomId(me.id, p.id), label: `👤 @${p.handle}` }; switchTab('chat'); };
+              wrap.appendChild(mBtn);
+            }
+            const fBtn = document.createElement('button');
+            fBtn.className = 'chip' + (done ? ' active' : '');
+            fBtn.textContent = done ? 'Đang Follow' : 'Follow';
+            fBtn.onclick = () => { done ? followedIds.delete(p.id) : followedIds.add(p.id); saveSocial(); renderPeople(); renderRooms(); syncUI(); };
+            wrap.appendChild(fBtn);
+            row.appendChild(wrap);
           }
-          const fBtn = document.createElement('button');
-          fBtn.className = 'chip' + (done ? ' active' : '');
-          fBtn.textContent = done ? 'Đang Follow' : 'Follow';
-          fBtn.onclick = () => { done ? followedIds.delete(p.id) : followedIds.add(p.id); saveSocial(); renderPeople(); renderRooms(); syncUI(); };
-          wrap.appendChild(fBtn);
-          row.appendChild(wrap);
-        }
-        box.appendChild(row);
-      });
+          box.appendChild(row);
+        });
     }
     $('searchHandle').oninput = renderPeople;
 
@@ -698,16 +709,17 @@
       };
       addRoom({ type: 'global', id: 'global', label: '🌐 Chat chung' });
       groups.forEach(g => addRoom({ type: 'group', id: g.id, label: `👥 ${g.name}` }));
-      followedIds.forEach(uid => { const p = profiles[uid]; if (p) addRoom({ type: 'dm', id: dmRoomId(me.id, uid), label: `👤 @${p.handle || 'user'}` }); });
+      followedIds.forEach(uid => { const p = profiles[uid]; if (isRegisteredProfile(p)) addRoom({ type: 'dm', id: dmRoomId(me.id, uid), label: `👤 @${p.handle}` }); });
 
       const pick = $('groupMembersPick'); pick.innerHTML = '';
-      if (!followedIds.size) {
+      const validFollowed = [...followedIds].filter(uid => isRegisteredProfile(profiles[uid]));
+      if (!validFollowed.length) {
         pick.innerHTML = '<div style="font-size:12px;color:#6b7280;">Hãy Follow ít nhất 1 người ở tab Tìm ID.</div>';
       } else {
-        followedIds.forEach(uid => {
-          const p = profiles[uid]; if (!p) return;
+        validFollowed.forEach(uid => {
+          const p = profiles[uid];
           const lbl = document.createElement('label'); lbl.className = 'check-row';
-          lbl.innerHTML = `<input type="checkbox" value="${uid}" /> <span>@${p.handle || 'user'}</span>`;
+          lbl.innerHTML = `<input type="checkbox" value="${uid}" /> <span>@${p.handle}</span>`;
           pick.appendChild(lbl);
         });
       }
@@ -732,6 +744,13 @@
       return hit ? { roomId: hit[1], text: raw.slice(hit[0].length) } : { roomId: 'global', text: raw };
     }
 
+    function pushMessageUnique(msg) {
+      if (!msg) return;
+      if (msg.id && allMessages.some(x => x.id === msg.id)) return;
+      allMessages.push(msg);
+      renderMessages();
+    }
+
     function renderMessages() {
       const box = $('chatList'); box.innerHTML = '';
       allMessages.forEach(m => {
@@ -750,7 +769,13 @@
     $('chatSend').onclick = async () => {
       const text = $('chatInput').value.trim(); if (!text || !me) return;
       $('chatInput').value = '';
-      await sb.from('messages').insert({ sender_id: me.id, content: activeRoom.id === 'global' ? text : `[[ROOM:${activeRoom.id}]] ${text}` });
+      const content = activeRoom.id === 'global' ? text : `[[ROOM:${activeRoom.id}]] ${text}`;
+      const { data, error } = await sb.from('messages').insert({ sender_id: me.id, content }).select().single();
+      if (error) {
+        alert('Lỗi gửi tin nhắn: ' + error.message);
+        return;
+      }
+      if (data) pushMessageUnique(data);
     };
     $('chatInput').addEventListener('keydown', e => { if (e.key === 'Enter') $('chatSend').click(); });
 
@@ -764,12 +789,20 @@
       syncUI(); renderStage(); renderPeople(); renderRooms();
     };
 
+    async function refreshRegisteredProfiles() {
+      const { data: profs } = await sb.from('profiles').select('*');
+      const next = {};
+      (profs || []).forEach(p => {
+        if (isRegisteredProfile(p)) next[p.id] = p;
+      });
+      profiles = next;
+    }
+
     async function initSession() {
       const { data } = await sb.auth.getUser(); if (!data?.user) return;
       me = data.user; loadSocial();
       $('authView').classList.add('hidden'); $('appView').classList.remove('hidden');
-      const { data: profs } = await sb.from('profiles').select('*');
-      if (profs) profs.forEach(p => { profiles[p.id] = p; });
+      await refreshRegisteredProfiles();
       if (profiles[me.id]) myLook = unpackLook(profiles[me.id].color); else await persistMe({ x: 45, y: 76 });
       const { data: msgs } = await sb.from('messages').select('*').order('created_at', { ascending: true }).limit(200);
       allMessages = msgs || [];
@@ -777,17 +810,18 @@
 
       sb.channel('chibiverse-room')
         .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, payload => {
-          const p = payload.new; if (!p?.id) return;
-          profiles[p.id] = p; if (p.id === me.id) myLook = unpackLook(p.color);
+          const p = payload.new;
+          if (!isRegisteredProfile(p)) return;
+          profiles[p.id] = p;
+          if (p.id === me.id) myLook = unpackLook(p.color);
           syncUI(); renderStage(); renderPeople(); renderRooms();
         })
         .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, payload => {
-          if (payload.new) { allMessages.push(payload.new); renderMessages(); }
+          if (payload.new) pushMessageUnique(payload.new);
         }).subscribe();
     }
 
     initSession();
   </script>
 </body>
-</html>
 </html>

@@ -81,7 +81,7 @@
       { id: 'yuki.chibi', email: 'yuki@chibi.vn', name: 'Yuki', bio: 'Chibi creator', follows: ['mochi.cute'], room_id: 'cafe', x: 65, y: 62, bubble: 'Tớ mới đổi outfit!', avatar: { ...DEFAULT_AVATAR, gender: 'female', hairStyle: 'curly', hairColor: '#e2e8f0', eyeColor: '#2563eb', outfitStyle: 'shirt', outfitColor: '#38bdf8', accessory: 'glasses', expression: 'shy' } },
     ];
 
-    function RoomBackdrop({ roomId }) {
+    function RoomBackdrop({ roomId }) 
       if (roomId === 'cafe') return (
         <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 800 420" preserveAspectRatio="xMidYMid slice">
           <rect x="60" y="45" width="180" height="150" rx="14" fill="#fffbeb" stroke="#d97706" strokeWidth="6" />

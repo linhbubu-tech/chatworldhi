@@ -40,7 +40,6 @@
       SUPABASE_URL.startsWith('https://') &&
       SUPABASE_ANON_KEY.trim().length > 20;
     const sb = HAS_SUPABASE ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
-
     const normalizeId = (raw) =>
       raw.trim().toLowerCase().replace(/^@+/, '').replace(/[^a-z0-9._-]/g, '').slice(0, 20);
 

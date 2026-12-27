@@ -2,740 +2,818 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>ChibiVerse — Avatar Social World</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
-  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
-  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ChibiVerse ✨</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800&display=swap');
-    body { font-family: 'Nunito', sans-serif; background: #fdf4ff; color: #3b2d4d; margin: 0; overscroll-behavior: none; -webkit-tap-highlight-color: transparent; }
-    .pastel-card { background: rgba(255,255,255,0.94); backdrop-filter: blur(10px); border: 1px solid #f3e8ff; border-radius: 20px; box-shadow: 0 8px 24px rgba(168,85,247,0.08); }
-    @keyframes float { 0%,100% { transform: translateY(0px); } 50% { transform: translateY(-6px); } }
-    @keyframes wave { 0%,100% { transform: rotate(0deg); } 50% { transform: rotate(16deg); } }
-    @keyframes pulseSoft { 0%,100% { transform: scale(1); } 50% { transform: scale(1.06); } }
-    .anim-bounce { animation: float 1.3s ease-in-out infinite; }
-    .anim-wave { transform-origin: 70% 80%; animation: wave 0.85s ease-in-out infinite; }
-    .anim-heart { animation: pulseSoft 1s ease-in-out infinite; }
-    .no-scrollbar::-webkit-scrollbar { display: none; }
-    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-    .safe-pb { padding-bottom: calc(4.5rem + env(safe-area-inset-bottom)); }
-    .safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body {
+      min-height: 100vh;
+      background: linear-gradient(160deg, #ffe3f1 0%, #e6e9ff 45%, #d9fff5 100%);
+      color: #2e2347;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 12px;
+    }
+    .hidden { display: none !important; }
+    .card {
+      width: 100%;
+      max-width: 420px;
+      background: rgba(255,255,255,0.94);
+      border-radius: 26px;
+      padding: 28px 24px;
+      box-shadow: 0 18px 45px rgba(124, 58, 237, 0.16);
+      text-align: center;
+    }
+    .app-wrap {
+      width: 100%;
+      max-width: 1120px;
+      display: grid;
+      grid-template-columns: 1fr 330px;
+      gap: 14px;
+    }
+    @media (max-width: 880px) {
+      .app-wrap { grid-template-columns: 1fr; }
+    }
+    .panel {
+      background: rgba(255,255,255,0.92);
+      border-radius: 22px;
+      padding: 14px;
+      box-shadow: 0 12px 30px rgba(124, 58, 237, 0.12);
+    }
+    input, select, button { font-family: inherit; }
+    .inp {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 1.5px solid #dfd6ff;
+      background: #f6f4ff;
+      margin-bottom: 10px;
+      outline: none;
+      font-size: 14px;
+    }
+    .inp:focus { border-color: #9333ea; background: #fff; }
+    .btn {
+      border: none;
+      border-radius: 14px;
+      padding: 12px 16px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform .12s ease, opacity .15s ease;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-primary {
+      width: 100%;
+      background: linear-gradient(90deg, #9333ea, #ec4899);
+      color: #fff;
+      font-size: 15px;
+    }
+    .btn-sm {
+      padding: 7px 11px;
+      font-size: 12px;
+      border-radius: 10px;
+      background: #efe9ff;
+      color: #5b21b6;
+      font-weight: 700;
+      cursor: pointer;
+      border: 1.5px solid transparent;
+    }
+    .btn-sm.active {
+      background: linear-gradient(90deg, #9333ea, #ec4899);
+      color: #fff;
+    }
+    .err { color: #e11d48; font-size: 13px; margin: 4px 0 10px; min-height: 18px; }
+    .link-btn {
+      margin-top: 12px;
+      background: none;
+      border: none;
+      color: #6b7280;
+      cursor: pointer;
+      font-size: 13px;
+      text-decoration: underline;
+    }
+
+    /* WORLD */
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .badge {
+      background: linear-gradient(90deg, #fce7f3, #ede9fe);
+      color: #6d28d9;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .world {
+      position: relative;
+      height: 410px;
+      border-radius: 20px;
+      overflow: hidden;
+      border: 3px solid #fff;
+      box-shadow: inset 0 0 0 1px rgba(147,51,234,0.12);
+      background: linear-gradient(180deg,
+        #7dd3fc 0%,
+        #f9a8d4 34%,
+        #fde68a 60%,
+        #86efac 60%,
+        #4ade80 100%);
+      cursor: crosshair;
+      user-select: none;
+    }
+    /* Rainbow */
+    .rainbow {
+      position: absolute;
+      top: 56px; left: 50%;
+      transform: translateX(-50%);
+      width: 440px; height: 220px;
+      border-radius: 220px 220px 0 0;
+      background: radial-gradient(circle at 50% 100%,
+        transparent 56%,
+        #c084fc 56% 62%,
+        #60a5fa 62% 68%,
+        #4ade80 68% 74%,
+        #facc15 74% 80%,
+        #fb923c 80% 86%,
+        #f87171 86% 92%,
+        transparent 92%);
+      opacity: 0.55;
+      pointer-events: none;
+    }
+    .sun {
+      position: absolute;
+      top: 22px; right: 32px;
+      width: 66px; height: 66px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #fef08a 30%, #facc15 80%, #fb923c 100%);
+      box-shadow: 0 0 32px #fde047;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 26px;
+      animation: spinSlow 18s linear infinite;
+      pointer-events: none;
+    }
+    .cloud {
+      position: absolute;
+      font-size: 38px;
+      opacity: 0.92;
+      animation: drift 22s linear infinite;
+      pointer-events: none;
+    }
+    .hill {
+      position: absolute;
+      bottom: 0;
+      border-radius: 50% 50% 0 0;
+      pointer-events: none;
+    }
+    .decor {
+      position: absolute;
+      pointer-events: none;
+      filter: drop-shadow(0 3px 4px rgba(0,0,0,0.12));
+    }
+    .sparkle {
+      position: absolute;
+      font-size: 16px;
+      animation: twinkle 2.4s ease-in-out infinite;
+      pointer-events: none;
+    }
+    .butterfly {
+      position: absolute;
+      font-size: 20px;
+      animation: flutter 7s ease-in-out infinite;
+      pointer-events: none;
+    }
+
+    @keyframes drift {
+      from { transform: translateX(-80px); }
+      to { transform: translateX(760px); }
+    }
+    @keyframes twinkle {
+      0%,100% { transform: scale(0.8); opacity: 0.45; }
+      50% { transform: scale(1.25); opacity: 1; }
+    }
+    @keyframes flutter {
+      0%,100% { transform: translate(0, 0) rotate(-6deg); }
+      25% { transform: translate(26px, -16px) rotate(6deg); }
+      50% { transform: translate(52px, -4px) rotate(-4deg); }
+      75% { transform: translate(22px, 12px) rotate(5deg); }
+    }
+    @keyframes spinSlow {
+      0%,100% { transform: scale(1); }
+      50% { transform: scale(1.07); }
+    }
+
+    /* AVATAR */
+    .avatar {
+      position: absolute;
+      width: 78px;
+      transform: translate(-50%, -92%);
+      transition: left 0.45s cubic-bezier(.22,1,.36,1), top 0.45s cubic-bezier(.22,1,.36,1);
+      text-align: center;
+      pointer-events: none;
+      z-index: 10;
+    }
+    .avatar .nametag {
+      display: inline-block;
+      background: rgba(255,255,255,0.92);
+      color: #4c1d95;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 999px;
+      margin-bottom: 2px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+      white-space: nowrap;
+    }
+    .avatar .action-fx {
+      font-size: 19px;
+      min-height: 22px;
+      animation: bounceFx 0.9s ease-in-out infinite;
+    }
+    @keyframes bounceFx {
+      0%,100% { transform: translateY(0); }
+      50% { transform: translateY(-5px); }
+    }
+    .avatar.act-sleep .chibi-svg {
+      transform: rotate(-72deg) translateY(10px);
+      transition: transform .3s ease;
+    }
+    .avatar.act-eat .chibi-svg {
+      animation: munch .5s ease-in-out infinite;
+    }
+    @keyframes munch {
+      0%,100% { transform: scale(1); }
+      50% { transform: scale(1.06) translateY(-2px); }
+    }
+    .avatar.act-toilet .chibi-svg {
+      animation: wiggle .45s ease-in-out infinite;
+    }
+    @keyframes wiggle {
+      0%,100% { transform: translateX(0); }
+      25% { transform: translateX(-2px); }
+      75% { transform: translateX(2px); }
+    }
+    .avatar.act-wave .chibi-svg {
+      animation: waveBody .7s ease-in-out infinite;
+    }
+    @keyframes waveBody {
+      0%,100% { transform: rotate(0deg); }
+      50% { transform: rotate(6deg); }
+    }
+
+    /* CONTROLS */
+    .controls-grid {
+      margin-top: 10px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    @media (max-width: 600px) {
+      .controls-grid { grid-template-columns: 1fr; }
+    }
+    .ctrl-box {
+      background: #faf7ff;
+      border: 1.5px solid #ede9fe;
+      border-radius: 14px;
+      padding: 10px;
+    }
+    .ctrl-title {
+      font-size: 12px;
+      font-weight: 800;
+      color: #6d28d9;
+      margin-bottom: 6px;
+    }
+    .row-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      align-items: center;
+    }
+    .swatch {
+      width: 22px; height: 22px;
+      border-radius: 50%;
+      border: 2px solid #fff;
+      box-shadow: 0 0 0 1.5px #d1d5db;
+      cursor: pointer;
+    }
+    .swatch.active { box-shadow: 0 0 0 2.5px #7c3aed; transform: scale(1.1); }
+
+    /* SIDEBAR */
+    .chat-box {
+      height: 240px;
+      overflow-y: auto;
+      background: #faf7ff;
+      border: 1.5px solid #ede9fe;
+      border-radius: 14px;
+      padding: 10px;
+      margin: 8px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .msg {
+      padding: 7px 10px;
+      border-radius: 12px;
+      font-size: 13px;
+      max-width: 88%;
+      word-break: break-word;
+    }
+    .msg.me {
+      align-self: flex-end;
+      background: linear-gradient(90deg, #9333ea, #ec4899);
+      color: #fff;
+    }
+    .msg.other {
+      align-self: flex-start;
+      background: #fff;
+      border: 1px solid #e9d5ff;
+      color: #2e2347;
+    }
+    .msg .who { font-size: 10px; font-weight: 800; opacity: 0.78; margin-bottom: 2px; }
+    .user-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 120px;
+      overflow-y: auto;
+      margin-top: 6px;
+    }
+    .user-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #f5f3ff;
+      padding: 6px 10px;
+      border-radius: 10px;
+      font-size: 12px;
+    }
   </style>
 </head>
 <body>
-  <div id="root"></div>
 
-  <script type="text/babel">
-    const { useState, useEffect, useRef, useMemo } = React;
+  <!-- AUTH SCREEN -->
+  <div id="authScreen" class="card">
+    <div id="authPreview" style="margin-bottom:6px;"></div>
+    <h1 style="color:#7c3aed; font-size:28px;">ChibiVerse</h1>
+    <p style="color:#a855f7; font-size:13px; margin:4px 0 16px;">Supabase Realtime đã bật — 2 Gmail tìm thấy nhau</p>
 
-    // --- DÁN SUPABASE CONFIG CỦA BẠN VÀO ĐÂY ---
+    <input id="emailInp" class="inp" type="email" placeholder="Gmail của bạn" />
+    <input id="passInp" class="inp" type="password" placeholder="Mật khẩu (tối thiểu 6 ký tự)" />
+    <input id="handleInp" class="inp hidden" type="text" placeholder="Đặt @ID (vd: linhbubu)" />
+    <div id="authErr" class="err"></div>
+
+    <button id="authBtn" class="btn btn-primary">Đăng nhập</button>
+    <button id="toggleAuth" class="link-btn">Chưa có tài khoản? Đăng ký</button>
+  </div>
+
+  <!-- MAIN APP -->
+  <div id="appScreen" class="app-wrap hidden">
+    <!-- LEFT: WORLD + CUSTOMIZE -->
+    <div class="panel">
+      <div class="topbar">
+        <div style="display:flex; align-items:center; gap:8px;">
+          <strong style="color:#7c3aed; font-size:18px;">ChibiVerse ✨</strong>
+          <span id="myTag" class="badge">@user</span>
+        </div>
+        <div style="display:flex; gap:6px; align-items:center;">
+          <span style="font-size:12px; color:#6b7280;">Bấm vào bãi cỏ để di chuyển</span>
+          <button id="logoutBtn" class="btn-sm">Đăng xuất</button>
+        </div>
+      </div>
+
+      <!-- COLORFUL WORLD -->
+      <div id="world" class="world">
+        <div class="rainbow"></div>
+        <div class="sun">😊</div>
+        <div class="cloud" style="top:30px; left:-20px;">☁️</div>
+        <div class="cloud" style="top:85px; left:-180px; animation-duration:28s; font-size:30px;">☁️</div>
+        <div class="hill" style="left:-60px; bottom:0; width:360px; height:140px; background:linear-gradient(180deg,#a7f3d0,#34d399);"></div>
+        <div class="hill" style="right:-60px; bottom:0; width:400px; height:150px; background:linear-gradient(180deg,#bef264,#22c55e);"></div>
+        <div class="hill" style="left:22%; bottom:0; width:420px; height:105px; background:linear-gradient(180deg,#fef08a,#4ade80); opacity:0.6;"></div>
+
+        <!-- Decor -->
+        <div class="decor" style="left:22px; bottom:118px; font-size:48px;">🌸</div>
+        <div class="decor" style="left:70px; bottom:40px; font-size:26px;">🌷</div>
+        <div class="decor" style="left:135px; bottom:24px; font-size:24px;">🌼</div>
+        <div class="decor" style="left:195px; bottom:62px; font-size:28px;">🍄</div>
+        <div class="decor" style="right:28px; bottom:120px; font-size:46px;">🍭</div>
+        <div class="decor" style="right:96px; bottom:34px; font-size:28px;">🌻</div>
+        <div class="decor" style="right:155px; bottom:60px; font-size:26px;">🌺</div>
+        <div class="decor" style="left:46%; bottom:18px; font-size:24px;">🌷</div>
+        <div class="decor" style="left:54%; bottom:44px; font-size:22px;">🍀</div>
+        <div class="decor" style="right:225px; bottom:26px; font-size:26px;">🏠</div>
+        <div class="decor" style="left:240px; bottom:126px; font-size:32px;">🎀</div>
+        <div class="decor" style="right:140px; bottom:140px; font-size:22px;">🎈</div>
+
+        <div class="butterfly" style="left:18%; top:140px;">🦋</div>
+        <div class="butterfly" style="left:65%; top:120px; animation-delay:2s;">🦋</div>
+        <div class="sparkle" style="left:15%; top:70px;">✨</div>
+        <div class="sparkle" style="left:40%; top:42px; animation-delay:.8s;">⭐</div>
+        <div class="sparkle" style="left:72%; top:75px; animation-delay:1.4s;">💖</div>
+        <div class="sparkle" style="left:82%; top:150px; animation-delay:2s;">✨</div>
+      </div>
+
+      <!-- CUSTOMIZATION -->
+      <div class="controls-grid">
+        <div class="ctrl-box">
+          <div class="ctrl-title">💇 Kiểu tóc</div>
+          <div class="row-wrap" id="hairBtns">
+            <button class="btn-sm" data-hair="short">Ngắn</button>
+            <button class="btn-sm" data-hair="bangs">Tóc mái</button>
+            <button class="btn-sm" data-hair="curly">Tóc uốn</button>
+            <button class="btn-sm" data-hair="long">Tóc dài</button>
+          </div>
+          <div class="ctrl-title" style="margin-top:8px;">Màu tóc</div>
+          <div class="row-wrap" id="hairColors"></div>
+        </div>
+
+        <div class="ctrl-box">
+          <div class="ctrl-title">👗 Trang phục</div>
+          <div class="row-wrap" id="outfitBtns">
+            <button class="btn-sm" data-outfit="tshirt">Áo thun</button>
+            <button class="btn-sm" data-outfit="shirt">Sơ mi</button>
+            <button class="btn-sm" data-outfit="skirt">Váy</button>
+            <button class="btn-sm" data-outfit="dress">Đầm</button>
+            <button class="btn-sm" data-outfit="gown">Đầm dạ hội</button>
+          </div>
+          <div class="ctrl-title" style="margin-top:8px;">Màu trang phục</div>
+          <div class="row-wrap" id="outfitColors"></div>
+        </div>
+      </div>
+
+      <div class="ctrl-box" style="margin-top:10px;">
+        <div class="ctrl-title">🎬 Hành động</div>
+        <div class="row-wrap" id="actionBtns">
+          <button class="btn-sm" data-action="idle">😊 Đứng</button>
+          <button class="btn-sm" data-action="wave">👋 Vẫy tay</button>
+          <button class="btn-sm" data-action="toilet">🚽 Đi toilet</button>
+          <button class="btn-sm" data-action="eat">🍜 Ăn</button>
+          <button class="btn-sm" data-action="sleep">😴 Ngủ</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: PEOPLE + CHAT -->
+    <div class="panel" style="display:flex; flex-direction:column;">
+      <div class="ctrl-title" style="font-size:14px;">🔍 Mọi người & Follow</div>
+      <div style="display:flex; gap:6px; margin-bottom:4px;">
+        <input id="searchInp" class="inp" style="margin-bottom:0;" placeholder="Tìm @id..." />
+      </div>
+      <div id="userList" class="user-list"></div>
+
+      <div class="ctrl-title" style="font-size:14px; margin-top:12px;">💬 Chat Realtime</div>
+      <div id="chatBox" class="chat-box"></div>
+      <div style="display:flex; gap:6px;">
+        <input id="chatInp" class="inp" style="margin-bottom:0;" placeholder="Nhập tin nhắn..." />
+        <button id="sendBtn" class="btn btn-primary" style="width:auto; padding:0 16px;">Gửi</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ====== DÒNG 35-36 (ĐÃ GẮN KEY SUPABASE CỦA BẠN) ======
     const SUPABASE_URL = 'https://yydtgvuvxiyrwpmunxoe.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_8Y-Dx0XAJ5Jg96kw2xDyKw_xTIVfw-w';
-    const HAS_SUPABASE =
-      SUPABASE_URL.startsWith('https://') &&
-      !SUPABASE_URL.includes('YOUR_PROJECT_ID') &&
-      !SUPABASE_ANON_KEY.includes('YOUR_SUPABASE_ANON_KEY');
-    const sb = HAS_SUPABASE ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-    const normalizeId = (raw) =>
-      raw.trim().toLowerCase().replace(/^@+/, '').replace(/[^a-z0-9._-]/g, '').slice(0, 20);
+    const HAIR_PALETTE = ['#2b1f27', '#6b4226', '#f59e0b', '#ec4899', '#7c3aed', '#0ea5e9', '#10b981'];
+    const OUTFIT_PALETTE = ['#a78bfa', '#f472b6', '#60a5fa', '#34d399', '#fbbf24', '#fb7185', '#ef4444', '#111827', '#ffffff'];
 
-    const ROOMS = [
-      { id: 'cafe', name: 'Quán cà phê', bg: 'linear-gradient(180deg, #fef3c7 0%, #fbcfe8 100%)', icon: '☕', floor: '#f5d0fe' },
-      { id: 'bedroom', name: 'Phòng ngủ', bg: 'linear-gradient(180deg, #e0e7ff 0%, #fce7f3 100%)', icon: '🛏️', floor: '#e9d5ff' },
-      { id: 'classroom', name: 'Lớp học', bg: 'linear-gradient(180deg, #fef9c3 0%, #dcfce7 100%)', icon: '📚', floor: '#d9f99d' },
-      { id: 'beach', name: 'Bãi biển', bg: 'linear-gradient(180deg, #7dd3fc 0%, #bae6fd 60%, #fde68a 100%)', icon: '🏖️', floor: '#fef08a' },
-      { id: 'park', name: 'Công viên', bg: 'linear-gradient(180deg, #a5f3fc 0%, #bbf7d0 100%)', icon: '🌳', floor: '#86efac' },
-      { id: 'space', name: 'Vũ trụ', bg: 'linear-gradient(180deg, #0f172a 0%, #3b0764 100%)', icon: '🚀', floor: '#312e81' },
-    ];
+    let isRegister = false;
+    let me = null;
+    let profiles = {};
+    let myStyle = { hair: 'bangs', hairColor: '#2b1f27', outfit: 'tshirt', outfitColor: '#a78bfa', action: 'idle' };
 
-    const GENDERS = [['female', '♀ Nữ'], ['male', '♂ Nam'], ['nonbinary', '⚧ Phi nhị giới']];
-    const HAIR_STYLES = [['short', 'Ngắn'], ['long', 'Dài'], ['curly', 'Xoăn'], ['spiky', 'Nhọn'], ['bob', 'Bob'], ['buns', 'Búi đôi'], ['twin', 'Buộc 2 bên'], ['ponytail', 'Đuôi ngựa']];
-    const OUTFIT_STYLES = [['hoodie', 'Hoodie'], ['dress', 'Váy'], ['shirt', 'Sơ mi'], ['tee_pants', 'Áo thun + quần'], ['jacket', 'Áo khoác'], ['pajamas', 'Đồ ngủ']];
-    const POSES = [
-      { id: 'stand', label: 'Đứng' }, { id: 'wave', label: 'Vẫy tay' }, { id: 'jump', label: 'Nhảy' },
-      { id: 'sit', label: 'Ngồi' }, { id: 'chin', label: 'Chống cằm' }, { id: 'crossed', label: 'Khoanh tay' }, { id: 'sleep', label: 'Nằm nghỉ' },
-    ];
-    const EXPRESSIONS = [
-      { id: 'happy', label: '😊 Vui' }, { id: 'shy', label: '😳 Ngại' }, { id: 'surprised', label: '😮 Bất ngờ' },
-      { id: 'angry', label: '😤 Dỗi' }, { id: 'cry', label: '😭 Khóc' }, { id: 'sleepy', label: '😴 Buồn ngủ' }, { id: 'love', label: '😍 Thả tim' },
-    ];
+    const $ = id => document.getElementById(id);
 
-    const HAIR_COLORS = ['#2e201f', '#6b4226', '#d97706', '#f472b6', '#60a5fa', '#a78bfa', '#e2e8f0'];
-    const SKIN_COLORS = ['#ffe8d6', '#f9d5b8', '#f1c27d', '#e0ac69', '#8d5524'];
-    const OUTFIT_COLORS = ['#a78bfa', '#f472b6', '#38bdf8', '#4ade80', '#fbbf24', '#f87171', '#334155'];
-    const BOTTOM_COLORS = ['#334155', '#1e3a8a', '#f3e8ff', '#fbcfe8', '#78350f', '#0f172a'];
-    const EYE_COLORS = ['#4c1d95', '#2563eb', '#059669', '#b45309', '#be185d', '#1e293b'];
-    const STICKERS = ['(≧◡≦) ♡', '✨🌸', '🥺👉👈', '🎉🥳', '☕💖', '👋 Hi!'];
-
-    const DEFAULT_AVATAR = {
-      gender: 'nonbinary', hairStyle: 'short', hairColor: '#2e201f', skinColor: '#ffe8d6', eyeColor: '#4c1d95',
-      outfitStyle: 'hoodie', outfitColor: '#a78bfa', bottomColor: '#334155', accessory: 'none', expression: 'happy', pose: 'stand',
-    };
-
-    const SEED_PROFILES = [
-      { id: 'mochi.cute', email: 'mochi@chibi.vn', name: 'Mochi', bio: 'Thích cà phê sữa', follows: ['yuki.chibi'], room_id: 'cafe', x: 24, y: 62, bubble: 'Hôm nay đi chơi nha~', avatar: { ...DEFAULT_AVATAR, gender: 'female', hairStyle: 'buns', hairColor: '#6b4226', outfitStyle: 'dress', outfitColor: '#f472b6', accessory: 'bow', expression: 'love' } },
-      { id: 'yuki.chibi', email: 'yuki@chibi.vn', name: 'Yuki', bio: 'Chibi creator', follows: ['mochi.cute'], room_id: 'cafe', x: 65, y: 62, bubble: 'Tớ mới đổi outfit!', avatar: { ...DEFAULT_AVATAR, gender: 'female', hairStyle: 'curly', hairColor: '#e2e8f0', eyeColor: '#2563eb', outfitStyle: 'shirt', outfitColor: '#38bdf8', accessory: 'glasses', expression: 'shy' } },
-    ];
-
-    function RoomBackdrop({ roomId }) {
-      if (roomId === 'cafe') return (
-        <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 800 420" preserveAspectRatio="xMidYMid slice">
-          <rect x="60" y="45" width="180" height="150" rx="14" fill="#fffbeb" stroke="#d97706" strokeWidth="6" />
-          <line x1="150" y1="45" x2="150" y2="195" stroke="#d97706" strokeWidth="4" />
-          <line x1="60" y1="120" x2="240" y2="120" stroke="#d97706" strokeWidth="4" />
-          <rect x="520" y="60" width="210" height="75" rx="8" fill="#451a03" />
-          <text x="625" y="92" textAnchor="middle" fill="#fde68a" fontSize="16" fontWeight="bold">CAFE MENU</text>
-          <ellipse cx="390" cy="300" rx="58" ry="18" fill="#fef3c7" stroke="#d97706" strokeWidth="3" />
-        </svg>
-      );
-      if (roomId === 'bedroom') return (
-        <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 800 420" preserveAspectRatio="xMidYMid slice">
-          <rect x="540" y="45" width="160" height="130" rx="14" fill="#312e81" stroke="#c4b5fd" strokeWidth="6" />
-          <circle cx="655" cy="85" r="16" fill="#fef08a" />
-          <rect x="70" y="210" width="240" height="90" rx="16" fill="#f472b6" opacity="0.85" />
-        </svg>
-      );
-      if (roomId === 'classroom') return (
-        <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 800 420" preserveAspectRatio="xMidYMid slice">
-          <rect x="190" y="45" width="420" height="140" rx="10" fill="#166534" stroke="#92400e" strokeWidth="8" />
-          <text x="400" y="110" textAnchor="middle" fill="#fef9c3" fontSize="22" fontWeight="bold">ChibiVerse Class ✨</text>
-        </svg>
-      );
-      if (roomId === 'beach') return (
-        <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 800 420" preserveAspectRatio="xMidYMid slice">
-          <circle cx="670" cy="70" r="36" fill="#fde047" />
-          <path d="M0 205 Q100 185 200 205 T400 205 T600 205 T800 205 L800 265 L0 265 Z" fill="#0ea5e9" opacity="0.7" />
-        </svg>
-      );
-      if (roomId === 'park') return (
-        <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 800 420" preserveAspectRatio="xMidYMid slice">
-          <ellipse cx="180" cy="280" rx="220" ry="70" fill="#4ade80" /><ellipse cx="640" cy="285" rx="240" ry="75" fill="#22c55e" />
-          <rect x="110" y="160" width="24" height="100" fill="#92400e" /><circle cx="122" cy="135" r="52" fill="#16a34a" />
-        </svg>
-      );
-      return (
-        <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 800 420" preserveAspectRatio="xMidYMid slice">
-          {[[60,40],[150,90],[280,50],[430,85],[560,35],[710,95]].map(([cx,cy], i) => <circle key={i} cx={cx} cy={cy} r={2.2} fill="#fff" opacity="0.9" />)}
-          <circle cx="170" cy="120" r="42" fill="#a78bfa" />
-        </svg>
-      );
+    function encodeMeta(style) {
+      return style.hair + '|' + style.hairColor + '|' + style.outfit + '|' + style.outfitColor + '|' + style.action;
+    }
+    function decodeMeta(raw) {
+      if (!raw || typeof raw !== 'string') return { ...myStyle };
+      const parts = raw.split('|');
+      return {
+        hair: parts[0] || 'bangs',
+        hairColor: parts[1] || '#2b1f27',
+        outfit: parts[2] || 'tshirt',
+        outfitColor: parts[3] || '#a78bfa',
+        action: parts[4] || 'idle'
+      };
     }
 
-    function ChibiAvatar({ cfg = DEFAULT_AVATAR, size = 100 }) {
-      const { hairStyle, hairColor, skinColor, eyeColor, outfitStyle, outfitColor, bottomColor = '#334155', accessory, expression, pose } = cfg;
-      const isSit = pose === 'sit', isSleep = pose === 'sleep', isJump = pose === 'jump', isWave = pose === 'wave', isChin = pose === 'chin', isCrossed = pose === 'crossed';
-      return (
-        <svg width={size} height={size * 1.25} viewBox="0 0 120 150" className={isJump ? 'anim-bounce' : ''}>
-          <ellipse cx="60" cy={isSleep ? 124 : isSit ? 132 : 138} rx={isSleep ? 42 : 28} ry="7" fill="rgba(0,0,0,0.12)" />
-          <g transform={isSleep ? 'rotate(-75 60 112) translate(-18, 12)' : ''}>
-            {hairStyle === 'long' && <path d="M22 50 Q20 108 34 118 L86 118 Q100 108 98 50 Z" fill={hairColor} />}
-            {hairStyle === 'bob' && <path d="M18 52 Q16 86 30 92 L90 92 Q104 86 102 52 Z" fill={hairColor} />}
-            {hairStyle === 'curly' && <g fill={hairColor}><circle cx="23" cy="68" r="15" /><circle cx="97" cy="68" r="15" /><circle cx="27" cy="92" r="13" /><circle cx="93" cy="92" r="13" /></g>}
-            {hairStyle === 'buns' && <g fill={hairColor}><circle cx="24" cy="24" r="13" /><circle cx="96" cy="24" r="13" /></g>}
-            {hairStyle === 'twin' && <g fill={hairColor}><path d="M22 44 Q4 62 12 108 Q24 102 30 62 Z" /><path d="M98 44 Q116 62 108 108 Q96 102 90 62 Z" /><circle cx="22" cy="48" r="5" fill="#f472b6" /><circle cx="98" cy="48" r="5" fill="#f472b6" /></g>}
-            {hairStyle === 'ponytail' && <path d="M88 30 Q116 42 110 92 Q96 86 90 48 Z" fill={hairColor} />}
-            {!isSit ? (
-              <g><rect x="44" y="114" width="12" height="22" rx="6" fill={bottomColor} /><rect x="64" y="114" width="12" height="22" rx="6" fill={bottomColor} /><ellipse cx="50" cy="136" rx="8" ry="5" fill="#fff" stroke="#cbd5e1" strokeWidth="1.5" /><ellipse cx="70" cy="136" rx="8" ry="5" fill="#fff" stroke="#cbd5e1" strokeWidth="1.5" /></g>
-            ) : (
-              <g><ellipse cx="46" cy="126" rx="14" ry="8" fill={bottomColor} /><ellipse cx="74" cy="126" rx="14" ry="8" fill={bottomColor} /></g>
-            )}
-            {outfitStyle === 'dress' && <path d="M40 84 L80 84 L92 120 L28 120 Z" fill={outfitColor} />}
-            {outfitStyle === 'hoodie' && <g><rect x="38" y="84" width="44" height="36" rx="14" fill={outfitColor} /><path d="M48 84 Q60 96 72 84" fill="none" stroke="rgba(255,255,255,0.65)" strokeWidth="3" strokeLinecap="round" /></g>}
-            {outfitStyle === 'shirt' && <g><rect x="38" y="84" width="44" height="34" rx="10" fill={outfitColor} /><polygon points="56,86 64,86 60,108" fill="#fb7185" /></g>}
-            {outfitStyle === 'tee_pants' && <g><rect x="40" y="84" width="40" height="28" rx="10" fill={outfitColor} /><rect x="41" y="110" width="38" height="12" rx="4" fill={bottomColor} /></g>}
-            {outfitStyle === 'jacket' && <g><rect x="38" y="84" width="44" height="36" rx="12" fill={outfitColor} /><rect x="57" y="84" width="6" height="36" fill="#fff" opacity="0.85" /></g>}
-            {outfitStyle === 'pajamas' && <g><rect x="38" y="84" width="44" height="36" rx="12" fill={outfitColor} /><circle cx="50" cy="100" r="2.5" fill="#fff" /><circle cx="70" cy="100" r="2.5" fill="#fff" /></g>}
-            {isCrossed ? (
-              <rect x="36" y="92" width="48" height="13" rx="6.5" fill={outfitColor} stroke="rgba(0,0,0,0.08)" />
-            ) : (
-              <>
-                <rect x="26" y="88" width="14" height="26" rx="7" fill={outfitColor} transform="rotate(15 33 88)" />
-                <g className={isWave ? 'anim-wave' : ''}>
-                  <rect x={isChin ? '70' : '80'} y={isChin ? '72' : isWave ? '68' : '88'} width="14" height="26" rx="7" fill={outfitColor}
-                    transform={isChin ? 'rotate(-55 77 72)' : isWave ? 'rotate(-35 87 88)' : 'rotate(-15 87 88)'} />
-                </g>
-              </>
-            )}
-            <rect x="22" y="22" width="76" height="68" rx="34" fill={skinColor} stroke="rgba(0,0,0,0.06)" strokeWidth="2" />
-            <ellipse cx="36" cy="68" rx="7" ry="4" fill="#fb7185" opacity={expression === 'shy' || expression === 'love' ? '0.7' : '0.3'} />
-            <ellipse cx="84" cy="68" rx="7" ry="4" fill="#fb7185" opacity={expression === 'shy' || expression === 'love' ? '0.7' : '0.3'} />
-            {expression === 'sleepy' ? (
-              <g stroke="#334155" strokeWidth="2.5" fill="none" strokeLinecap="round"><path d="M38 58 Q44 63 50 58" /><path d="M70 58 Q76 63 82 58" /></g>
-            ) : expression === 'love' ? (
-              <g fill="#f43f5e" className="anim-heart"><path d="M44 64 L37 57 A4.5 4.5 0 0 1 44 51 A4.5 4.5 0 0 1 51 57 Z" /><path d="M76 64 L69 57 A4.5 4.5 0 0 1 76 51 A4.5 4.5 0 0 1 83 57 Z" /></g>
-            ) : (
-              <g>
-                <ellipse cx="44" cy="58" rx="6.5" ry={expression === 'surprised' ? '8' : '7'} fill={eyeColor} />
-                <ellipse cx="76" cy="58" rx="6.5" ry={expression === 'surprised' ? '8' : '7'} fill={eyeColor} />
-                <circle cx="46" cy="55" r="2.2" fill="#fff" /><circle cx="78" cy="55" r="2.2" fill="#fff" />
-                {expression === 'cry' && <g fill="#38bdf8"><path d="M38 62 Q35 72 38 76 Q42 72 38 62 Z" /><path d="M82 62 Q79 72 82 76 Q86 72 82 62 Z" /></g>}
-              </g>
-            )}
-            {expression === 'angry' && <g stroke={hairColor} strokeWidth="3" strokeLinecap="round"><line x1="36" y1="45" x2="50" y2="49" /><line x1="84" y1="45" x2="70" y2="49" /></g>}
-            {(expression === 'happy' || expression === 'love') && <path d="M53 71 Q60 79 67 71" fill="none" stroke="#be123c" strokeWidth="2.5" strokeLinecap="round" />}
-            {(expression === 'shy' || expression === 'sleepy') && <path d="M55 72 Q60 75 65 72" fill="none" stroke="#be123c" strokeWidth="2" strokeLinecap="round" />}
-            {expression === 'surprised' && <circle cx="60" cy="73" r="4" fill="#fb7185" stroke="#be123c" strokeWidth="1.5" />}
-            {expression === 'angry' && <path d="M54 75 Q60 70 66 75" fill="none" stroke="#be123c" strokeWidth="2.5" strokeLinecap="round" />}
-            {expression === 'cry' && <path d="M52 76 Q60 69 68 76" fill="none" stroke="#be123c" strokeWidth="2.5" strokeLinecap="round" />}
-            <path d="M20 48 Q22 14 60 14 Q98 14 100 48 Q84 34 72 46 Q60 32 48 46 Q36 34 20 48 Z" fill={hairColor} />
-            {hairStyle === 'spiky' && <path d="M30 22 L42 6 L54 20 L66 4 L78 20 L90 10 L92 26 Z" fill={hairColor} />}
-            {accessory === 'glasses' && <g fill="none" stroke="#334155" strokeWidth="2.5"><circle cx="44" cy="58" r="11" /><circle cx="76" cy="58" r="11" /><line x1="55" y1="58" x2="65" y2="58" /></g>}
-            {accessory === 'bow' && <g fill="#f472b6" transform="translate(76, 16) rotate(18)"><ellipse cx="-8" cy="0" rx="8" ry="5" /><ellipse cx="8" cy="0" rx="8" ry="5" /><circle cx="0" cy="0" r="3.5" fill="#fbcfe8" /></g>}
-            {accessory === 'cat' && <g fill={hairColor}><polygon points="28,28 24,6 44,18" /><polygon points="92,28 96,6 76,18" /><polygon points="30,24 28,12 40,19" fill="#fbcfe8" /><polygon points="90,24 92,12 80,19" fill="#fbcfe8" /></g>}
-          </g>
-          {(isSleep || expression === 'sleepy') && <text x="86" y="24" fill="#6d28d9" fontSize="13" fontWeight="900">zZz</text>}
-        </svg>
-      );
+    function getActionIcon(action) {
+      switch (action) {
+        case 'toilet': return '🚽💦';
+        case 'eat': return '🍜😋';
+        case 'sleep': return '💤😴';
+        case 'wave': return '👋✨';
+        default: return '';
+      }
     }
 
-    function App() {
-      const [profiles, setProfiles] = useState(() => {
-        const saved = localStorage.getItem('cbv_demo_profiles');
-        return saved ? JSON.parse(saved) : SEED_PROFILES;
-      });
-      const [me, setMe] = useState(null);
-      const [authForm, setAuthForm] = useState({ mode: 'register', name: '', customId: '', email: '', password: '', gender: 'female' });
-      const [authError, setAuthError] = useState('');
-      const [editIdInput, setEditIdInput] = useState('');
+    function renderChibiSVG(style) {
+      const hc = style.hairColor || '#2b1f27';
+      const oc = style.outfitColor || '#a78bfa';
 
-      const [tab, setTab] = useState('studio');
-      const [mobileSplit, setMobileSplit] = useState('space');
-      const [roomId, setRoomId] = useState('cafe');
-      const [searchQuery, setSearchQuery] = useState('');
-      const [followFilter, setFollowFilter] = useState('all');
-
-      const [groups, setGroups] = useState(() => JSON.parse(localStorage.getItem('cbv_demo_groups') || '[]'));
-      const [newGroupName, setNewGroupName] = useState('');
-      const [selectedGroupMembers, setSelectedGroupMembers] = useState([]);
-
-      const [activeChat, setActiveChat] = useState({ type: 'room', targetId: 'cafe', title: 'Phòng Quán cà phê' });
-      const [messages, setMessages] = useState([]);
-      const [draftMsg, setDraftMsg] = useState('');
-      const [chatDrawerOpen, setChatDrawerOpen] = useState(false);
-      const [toasts, setToasts] = useState([]);
-      const draggingRef = useRef(null);
-      const stageRef = useRef(null);
-
-      const pushToast = (text) => {
-        const id = Date.now() + Math.random();
-        setToasts(p => [{ id, text }, ...p.slice(0, 2)]);
-        setTimeout(() => setToasts(p => p.filter(t => t.id !== id)), 3000);
-      };
-
-      const fetchAllProfiles = async () => {
-        if (!sb) return;
-        const { data } = await sb.from('profiles').select('*').order('updated_at', { ascending: false });
-        if (data) setProfiles(data);
-      };
-
-      const fetchMessages = async (key) => {
-        if (!sb) {
-          const map = JSON.parse(localStorage.getItem('cbv_demo_msgs') || '{}');
-          setMessages(map[key] || []);
-          return;
-        }
-        const { data } = await sb.from('messages').select('*').eq('chat_key', key).order('id', { ascending: true }).limit(80);
-        if (data) setMessages(data);
-      };
-
-      // Khởi tạo Auth + Realtime
-      useEffect(() => {
-        if (!sb) return;
-        (async () => {
-          const { data: { session } } = await sb.auth.getSession();
-          if (session?.user) {
-            const { data } = await sb.from('profiles').select('*').eq('auth_user_id', session.user.id).maybeSingle();
-            if (data) { setMe(data); setEditIdInput(data.id); }
-          }
-          fetchAllProfiles();
-        })();
-
-        const ch = sb.channel('chibiverse-realtime')
-          .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, (payload) => {
-            fetchAllProfiles();
-            if (payload.new && me && payload.new.auth_user_id === me.auth_user_id) {
-              setMe(payload.new);
-            }
-          })
-          .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, (payload) => {
-            const key = `${activeChat.type}:${activeChat.targetId}`;
-            if (payload.new?.chat_key === key) {
-              setMessages(prev => prev.some(m => m.id === payload.new.id) ? prev : [...prev, payload.new]);
-            }
-          })
-          .subscribe();
-
-        return () => { sb.removeChannel(ch); };
-      }, [me?.auth_user_id, activeChat.type, activeChat.targetId]);
-
-      useEffect(() => {
-        fetchMessages(`${activeChat.type}:${activeChat.targetId}`);
-      }, [activeChat.type, activeChat.targetId, me?.id]);
-
-      useEffect(() => {
-        if (!sb) localStorage.setItem('cbv_demo_profiles', JSON.stringify(profiles));
-      }, [profiles]);
-
-      useEffect(() => {
-        if (!sb) localStorage.setItem('cbv_demo_groups', JSON.stringify(groups));
-      }, [groups]);
-
-      const handleAuth = async (e) => {
-        e.preventDefault();
-        setAuthError('');
-        const email = authForm.email.trim();
-        const password = authForm.password;
-
-        if (!sb) {
-          // Chế độ Demo offline khi chưa dán Supabase key
-          const id = normalizeId(authForm.customId || email.split('@')[0] || 'user.demo');
-          const existing = profiles.find(p => p.id === id || p.email === email);
-          if (authForm.mode === 'login') {
-            if (!existing) { setAuthError('Chế độ Demo: hãy đăng ký hoặc bấm Vào nhanh.'); return; }
-            setMe(existing); setEditIdInput(existing.id); return;
-          }
-          const created = {
-            id, email, name: authForm.name.trim() || id, bio: 'Demo user',
-            follows: ['mochi.cute'], room_id: 'cafe', x: 45, y: 65, bubble: 'Xin chào!',
-            avatar: { ...DEFAULT_AVATAR, gender: authForm.gender },
-          };
-          setProfiles(p => [...p.filter(x => x.id !== id), created]);
-          setMe(created); setEditIdInput(created.id);
-          return;
-        }
-
-        if (authForm.mode === 'login') {
-          const { data, error } = await sb.auth.signInWithPassword({ email, password });
-          if (error) { setAuthError(error.message); return; }
-          const { data: prof } = await sb.from('profiles').select('*').eq('auth_user_id', data.user.id).maybeSingle();
-          if (prof) { setMe(prof); setEditIdInput(prof.id); }
-          fetchAllProfiles();
-          return;
-        }
-
-        const customId = normalizeId(authForm.customId);
-        if (customId.length < 3) { setAuthError('ID phải từ 3–20 ký tự (a-z, 0-9, ., _).'); return; }
-        const { data: taken } = await sb.from('profiles').select('id').eq('id', customId).maybeSingle();
-        if (taken) { setAuthError(`ID @${customId} đã được sử dụng.`); return; }
-
-        const { data, error } = await sb.auth.signUp({ email, password });
-        if (error) { setAuthError(error.message); return; }
-        if (!data.user) { setAuthError('Hãy kiểm tra Gmail để xác nhận tài khoản rồi đăng nhập.'); return; }
-
-        const newProf = {
-          id: customId,
-          auth_user_id: data.user.id,
-          email,
-          name: authForm.name.trim() || customId,
-          bio: 'Thành viên ChibiVerse',
-          follows: [],
-          room_id: 'cafe',
-          x: 45, y: 65, bubble: 'Mới tham gia!',
-          avatar: { ...DEFAULT_AVATAR, gender: authForm.gender },
-        };
-        const { error: insErr } = await sb.from('profiles').insert(newProf);
-        if (insErr) { setAuthError(insErr.message); return; }
-        setMe(newProf); setEditIdInput(newProf.id);
-        fetchAllProfiles();
-      };
-
-      const saveMyProfile = async (patch) => {
-        if (!me) return;
-        const next = { ...me, ...patch, updated_at: new Date().toISOString() };
-        setMe(next);
-        setProfiles(p => p.map(u => u.id === me.id ? next : u));
-        if (sb) {
-          await sb.from('profiles').update({
-            name: next.name, bio: next.bio, follows: next.follows,
-            avatar: next.avatar, room_id: next.room_id, x: next.x, y: next.y, bubble: next.bubble,
-            updated_at: next.updated_at,
-          }).eq('auth_user_id', me.auth_user_id);
-        }
-      };
-
-      const handleRenameId = async (e) => {
-        e.preventDefault();
-        if (!me) return;
-        const newId = normalizeId(editIdInput);
-        if (newId === me.id) return;
-        if (newId.length < 3) { pushToast('ID cần ít nhất 3 ký tự'); return; }
-        if (!sb) {
-          const oldId = me.id;
-          const next = { ...me, id: newId };
-          setProfiles(p => p.map(u => ({ ...u, id: u.id === oldId ? newId : u.id, follows: (u.follows || []).map(x => x === oldId ? newId : x) })));
-          setMe(next); pushToast(`Đã đổi thành @${newId}`); return;
-        }
-        const { data: taken } = await sb.from('profiles').select('id').eq('id', newId).maybeSingle();
-        if (taken) { pushToast(`ID @${newId} đã tồn tại`); return; }
-        const { error } = await sb.from('profiles').update({ id: newId }).eq('auth_user_id', me.auth_user_id);
-        if (error) { pushToast(error.message); return; }
-        setMe({ ...me, id: newId });
-        fetchAllProfiles();
-        pushToast(`Đã đổi ID thành @${newId}`);
-      };
-
-      const getRelation = (target) => {
-        if (!me) return 'unfollowed';
-        const iFollow = (me.follows || []).includes(target.id);
-        const theyFollow = (target.follows || []).includes(me.id);
-        if (iFollow && theyFollow) return 'friends';
-        if (iFollow) return 'following';
-        return 'unfollowed';
-      };
-
-      const toggleFollow = async (targetId) => {
-        if (!me) return;
-        const already = (me.follows || []).includes(targetId);
-        const nextFollows = already ? me.follows.filter(x => x !== targetId) : [...(me.follows || []), targetId];
-        await saveMyProfile({ follows: nextFollows });
-        pushToast(already ? `Đã bỏ Follow @${targetId}` : `Đã Follow @${targetId}`);
-      };
-
-      const sendMessage = async (customText) => {
-        if (!me) return;
-        const text = (customText ?? draftMsg).trim();
-        if (!text) return;
-        const key = `${activeChat.type}:${activeChat.targetId}`;
-        const row = { id: Date.now(), chat_key: key, sender_id: me.id, sender_name: me.name, text, created_at: new Date().toISOString() };
-        setDraftMsg('');
-        if (activeChat.type === 'room') await saveMyProfile({ bubble: text, room_id: roomId });
-
-        if (!sb) {
-          const map = JSON.parse(localStorage.getItem('cbv_demo_msgs') || '{}');
-          const nextList = [...(map[key] || []), row];
-          map[key] = nextList;
-          localStorage.setItem('cbv_demo_msgs', JSON.stringify(map));
-          setMessages(nextList);
-          return;
-        }
-        await sb.from('messages').insert({ chat_key: key, sender_id: me.id, sender_name: me.name, text });
-      };
-
-      const handlePointerMove = (e) => {
-        if (!draggingRef.current || !stageRef.current || !me) return;
-        const rect = stageRef.current.getBoundingClientRect();
-        const x = Math.min(90, Math.max(10, ((e.clientX - rect.left) / rect.width) * 100));
-        const y = Math.min(84, Math.max(26, ((e.clientY - rect.top) / rect.height) * 100));
-        setMe(prev => ({ ...prev, x, y }));
-        setProfiles(prev => prev.map(u => u.id === me.id ? { ...u, x, y } : u));
-      };
-
-      const handlePointerUp = async () => {
-        if (!draggingRef.current || !me) return;
-        draggingRef.current = null;
-        await saveMyProfile({ x: me.x, y: me.y, room_id: roomId });
-      };
-
-      const others = useMemo(() => profiles.filter(u => !me || u.id !== me.id), [profiles, me]);
-      const roomOthers = useMemo(() => others.filter(u => (u.room_id || 'cafe') === roomId), [others, roomId]);
-      const filteredSearch = useMemo(() => {
-        const q = normalizeId(searchQuery);
-        const raw = searchQuery.trim().toLowerCase();
-        return others.filter(u => {
-          const matchQ = !raw || u.id.includes(q) || (u.name || '').toLowerCase().includes(raw);
-          return matchQ && (followFilter === 'all' || getRelation(u) === followFilter);
-        });
-      }, [others, searchQuery, followFilter, me]);
-
-      if (!me) {
-        return (
-          <div className="min-h-[100dvh] flex items-center justify-center p-4 bg-gradient-to-br from-purple-100 via-pink-50 to-sky-100">
-            <div className="pastel-card p-6 w-full max-w-md text-center">
-              <div className="flex justify-center"><ChibiAvatar cfg={{ ...DEFAULT_AVATAR, pose: 'wave' }} size={96} /></div>
-              <h1 className="text-3xl font-extrabold text-purple-700">ChibiVerse</h1>
-              <p className="text-xs text-purple-500 mb-4">
-                {HAS_SUPABASE ? 'Supabase Realtime đã bật — 2 Gmail tìm thấy nhau' : 'Đang ở chế độ Demo cục bộ (chưa gắn Supabase key)'}
-              </p>
-              <form onSubmit={handleAuth} className="space-y-3 text-left">
-                {authForm.mode === 'register' && (
-                  <>
-                    <input required placeholder="Tên hiển thị" value={authForm.name} onChange={e => setAuthForm({ ...authForm, name: e.target.value })}
-                      className="w-full px-4 py-3 rounded-2xl border border-purple-200 text-sm focus:outline-none focus:ring-2 focus:ring-purple-400" />
-                    <div className="relative">
-                      <span className="absolute left-4 top-3 text-purple-400 font-bold text-sm">@</span>
-                      <input required placeholder="Tự đặt ID (vd: linh.cute)" value={authForm.customId} onChange={e => setAuthForm({ ...authForm, customId: normalizeId(e.target.value) })}
-                        className="w-full pl-8 pr-4 py-3 rounded-2xl border border-purple-200 text-sm font-bold text-purple-700 focus:outline-none focus:ring-2 focus:ring-purple-400" />
-                    </div>
-                    <div className="flex gap-1.5">
-                      {GENDERS.map(([k, l]) => (
-                        <button type="button" key={k} onClick={() => setAuthForm(f => ({ ...f, gender: k }))}
-                          className={`flex-1 py-2.5 rounded-xl text-xs font-extrabold border ${authForm.gender === k ? 'bg-purple-500 text-white border-purple-500' : 'bg-white text-purple-700 border-purple-200'}`}>{l}</button>
-                      ))}
-                    </div>
-                  </>
-                )}
-                <input required type="email" placeholder="Gmail" value={authForm.email} onChange={e => setAuthForm({ ...authForm, email: e.target.value })}
-                  className="w-full px-4 py-3 rounded-2xl border border-purple-200 text-sm focus:outline-none focus:ring-2 focus:ring-purple-400" />
-                <input required type="password" placeholder="Mật khẩu (tối thiểu 6 ký tự)" value={authForm.password} onChange={e => setAuthForm({ ...authForm, password: e.target.value })}
-                  className="w-full px-4 py-3 rounded-2xl border border-purple-200 text-sm focus:outline-none focus:ring-2 focus:ring-purple-400" />
-                {authError && <p className="text-xs font-bold text-rose-500">{authError}</p>}
-                <button type="submit" className="w-full py-3 rounded-2xl bg-purple-500 hover:bg-purple-600 text-white font-bold shadow">
-                  {authForm.mode === 'login' ? 'Đăng nhập' : 'Đăng ký & tạo @ID'}
-                </button>
-              </form>
-              {!HAS_SUPABASE && (
-                <button onClick={() => { setMe(SEED_PROFILES[0]); setEditIdInput(SEED_PROFILES[0].id); }}
-                  className="w-full mt-3 py-2.5 rounded-2xl bg-pink-100 text-pink-700 font-bold text-sm">Vào nhanh Demo @mochi.cute</button>
-              )}
-              <p className="mt-4 text-xs text-slate-500 cursor-pointer hover:underline"
-                onClick={() => { setAuthError(''); setAuthForm(f => ({ ...f, mode: f.mode === 'login' ? 'register' : 'login' })); }}>
-                {authForm.mode === 'login' ? 'Chưa có tài khoản? Đăng ký' : 'Đã có tài khoản? Đăng nhập'}
-              </p>
-            </div>
-          </div>
-        );
+      // Hair back & front
+      let hairBack = '';
+      let hairFront = '';
+      if (style.hair === 'short') {
+        hairFront = `<path d="M18 32 C18 14, 62 14, 62 32 C56 24, 24 24, 18 32 Z" fill="${hc}"/>`;
+      } else if (style.hair === 'bangs') {
+        hairBack = `<rect x="17" y="28" width="46" height="28" rx="14" fill="${hc}"/>`;
+        hairFront = `<path d="M17 33 C17 12, 63 12, 63 33 L56 29 L51 35 L45 28 L40 36 L34 28 L28 35 L22 29 Z" fill="${hc}"/>`;
+      } else if (style.hair === 'curly') {
+        hairBack = `
+          <circle cx="19" cy="36" r="10" fill="${hc}"/>
+          <circle cx="61" cy="36" r="10" fill="${hc}"/>
+          <circle cx="18" cy="49" r="9" fill="${hc}"/>
+          <circle cx="62" cy="49" r="9" fill="${hc}"/>`;
+        hairFront = `
+          <path d="M18 32 C18 12, 62 12, 62 32 C56 25, 24 25, 18 32 Z" fill="${hc}"/>
+          <circle cx="24" cy="22" r="7" fill="${hc}"/>
+          <circle cx="56" cy="22" r="7" fill="${hc}"/>`;
+      } else {
+        hairBack = `<path d="M15 30 C14 58, 22 68, 26 70 L54 70 C58 68, 66 58, 65 30 Z" fill="${hc}"/>`;
+        hairFront = `<path d="M18 32 C18 13, 62 13, 62 32 C52 24, 28 24, 18 32 Z" fill="${hc}"/>`;
       }
 
-      const currentRoom = ROOMS.find(r => r.id === roomId) || ROOMS[0];
+      // Outfit
+      let body = '';
+      if (style.outfit === 'tshirt') {
+        body = `
+          <rect x="26" y="54" width="28" height="24" rx="8" fill="${oc}"/>
+          <rect x="17" y="56" width="11" height="10" rx="5" fill="${oc}"/>
+          <rect x="52" y="56" width="11" height="10" rx="5" fill="${oc}"/>
+          <rect x="28" y="76" width="9" height="12" rx="4" fill="#334155"/>
+          <rect x="43" y="76" width="9" height="12" rx="4" fill="#334155"/>`;
+      } else if (style.outfit === 'shirt') {
+        body = `
+          <rect x="26" y="54" width="28" height="24" rx="6" fill="${oc}"/>
+          <polygon points="34,54 40,62 46,54" fill="#fff"/>
+          <line x1="40" y1="62" x2="40" y2="78" stroke="#fff" stroke-width="2"/>
+          <rect x="17" y="56" width="10" height="16" rx="5" fill="${oc}"/>
+          <rect x="53" y="56" width="10" height="16" rx="5" fill="${oc}"/>
+          <rect x="28" y="76" width="9" height="12" rx="4" fill="#1e293b"/>
+          <rect x="43" y="76" width="9" height="12" rx="4" fill="#1e293b"/>`;
+      } else if (style.outfit === 'skirt') {
+        body = `
+          <rect x="28" y="54" width="24" height="13" rx="5" fill="#fff"/>
+          <polygon points="26,66 54,66 61,81 19,81" fill="${oc}"/>
+          <rect x="30" y="80" width="7" height="10" rx="3" fill="#fde6d2"/>
+          <rect x="43" y="80" width="7" height="10" rx="3" fill="#fde6d2"/>`;
+      } else if (style.outfit === 'dress') {
+        body = `
+          <path d="M28 54 L52 54 L63 83 L17 83 Z" fill="${oc}"/>
+          <rect x="31" y="54" width="18" height="4" rx="2" fill="#fff" opacity="0.6"/>
+          <rect x="30" y="82" width="7" height="9" rx="3" fill="#fde6d2"/>
+          <rect x="43" y="82" width="7" height="9" rx="3" fill="#fde6d2"/>`;
+      } else {
+        // gown (đầm dạ hội)
+        body = `
+          <path d="M28 54 L52 54 L70 90 L10 90 Z" fill="${oc}"/>
+          <path d="M24 68 Q40 76 56 68" stroke="#fff" stroke-width="2.5" fill="none" opacity="0.7"/>
+          <circle cx="40" cy="60" r="3" fill="#fde047"/>
+          <circle cx="26" cy="78" r="2" fill="#fff"/>
+          <circle cx="53" cy="80" r="2" fill="#fff"/>`;
+      }
 
-      return (
-        <div className="min-h-[100dvh] flex flex-col bg-gradient-to-br from-purple-50 via-pink-50 to-indigo-50 safe-pb md:pb-0"
-          onPointerMove={handlePointerMove} onPointerUp={handlePointerUp}>
+      const eyes = style.action === 'sleep'
+        ? `<path d="M30 39 Q33 42 36 39" stroke="#2b1f27" stroke-width="2.2" fill="none"/>
+           <path d="M44 39 Q47 42 50 39" stroke="#2b1f27" stroke-width="2.2" fill="none"/>`
+        : `<circle cx="33" cy="39" r="3.2" fill="#2b1f27"/>
+           <circle cx="47" cy="39" r="3.2" fill="#2b1f27"/>
+           <circle cx="32" cy="38" r="1" fill="#fff"/>
+           <circle cx="46" cy="38" r="1" fill="#fff"/>`;
 
-          <header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-purple-100 px-3 sm:px-5 py-2.5 flex items-center gap-2 sm:gap-4">
-            <div className="flex items-center gap-2 shrink-0">
-              <span className="w-9 h-9 rounded-full bg-purple-200 flex items-center justify-center text-base">🎀</span>
-              <div className="hidden sm:block leading-tight">
-                <div className="font-extrabold text-purple-700 text-sm">ChibiVerse</div>
-                <div className="text-[11px] text-purple-500 font-bold">@{me.id}</div>
-              </div>
-            </div>
-            <div className="flex-1 max-w-md flex items-center bg-purple-50 border border-purple-100 rounded-full px-3.5 py-2">
-              <span className="text-sm mr-1.5">🔎</span>
-              <input value={searchQuery} onChange={e => { setSearchQuery(e.target.value); if (e.target.value) setTab('friends'); }}
-                placeholder="Tìm @id hoặc tên..." className="bg-transparent w-full text-sm focus:outline-none" />
-              {searchQuery && <button onClick={() => setSearchQuery('')} className="text-sm text-slate-400 px-1">✕</button>}
-            </div>
-            <button onClick={() => setChatDrawerOpen(o => !o)} className="px-3.5 py-2 rounded-full bg-purple-500 text-white text-xs font-bold shrink-0">💬</button>
-          </header>
-
-          {toasts.length > 0 && (
-            <div className="fixed top-16 inset-x-4 sm:left-auto sm:right-4 z-50 space-y-1.5 pointer-events-none">
-              {toasts.map(t => <div key={t.id} className="px-4 py-2.5 rounded-2xl bg-purple-700/95 text-white text-xs font-bold shadow-lg">{t.text}</div>)}
-            </div>
-          )}
-
-          <div className="flex-1 flex max-w-[1440px] w-full mx-auto">
-            <aside className="hidden md:flex w-56 shrink-0 flex-col gap-1.5 p-3">
-              {[
-                { id: 'studio', label: 'Creator & Space', icon: '✨' },
-                { id: 'friends', label: 'Tìm ID & Follow', icon: '🔎' },
-                { id: 'messages', label: 'Nhóm chat', icon: '💌' },
-                { id: 'profile', label: 'Hồ sơ & Đổi ID', icon: '👤' },
-              ].map(item => (
-                <button key={item.id} onClick={() => setTab(item.id)}
-                  className={`flex items-center gap-2.5 px-4 py-2.5 rounded-2xl text-sm font-bold text-left ${tab === item.id ? 'bg-purple-500 text-white shadow' : 'text-slate-600 hover:bg-white/80'}`}>
-                  <span>{item.icon}</span><span>{item.label}</span>
-                </button>
-              ))}
-            </aside>
-
-            <main className="flex-1 p-3 sm:p-4 min-w-0">
-              {tab === 'studio' && (
-                <div className="space-y-3">
-                  <div className="flex md:hidden gap-2">
-                    <button onClick={() => setMobileSplit('space')} className={`flex-1 py-2.5 rounded-2xl text-xs font-extrabold ${mobileSplit === 'space' ? 'bg-purple-500 text-white shadow' : 'bg-white text-purple-700'}`}>🏡 Together Space</button>
-                    <button onClick={() => setMobileSplit('creator')} className={`flex-1 py-2.5 rounded-2xl text-xs font-extrabold ${mobileSplit === 'creator' ? 'bg-pink-500 text-white shadow' : 'bg-white text-pink-700'}`}>🎨 My Avatar</button>
-                  </div>
-                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-                    <section className={`lg:col-span-5 pastel-card p-4 space-y-3 ${mobileSplit === 'creator' ? 'block' : 'hidden md:block'}`}>
-                      <div className="flex items-center justify-between">
-                        <h2 className="font-extrabold text-purple-700 text-base">My Avatar</h2>
-                        <button onClick={() => saveMyProfile({ avatar: { ...me.avatar, hairStyle: HAIR_STYLES[Math.floor(Math.random() * HAIR_STYLES.length)][0], outfitColor: OUTFIT_COLORS[Math.floor(Math.random() * OUTFIT_COLORS.length)] } })}
-                          className="px-3 py-1.5 rounded-xl bg-pink-100 text-pink-700 text-xs font-bold">🎲 Ngẫu nhiên</button>
-                      </div>
-                      <div className="flex justify-center bg-gradient-to-b from-purple-50 to-pink-50 rounded-2xl py-2 border border-purple-100">
-                        <ChibiAvatar cfg={me.avatar} size={150} />
-                      </div>
-                      <div className="space-y-2.5 text-xs">
-                        <div className="flex gap-1.5 overflow-x-auto no-scrollbar">{GENDERS.map(([k, l]) => (
-                          <button key={k} onClick={() => saveMyProfile({ avatar: { ...me.avatar, gender: k } })} className={`px-3 py-2 rounded-xl font-bold shrink-0 ${me.avatar.gender === k ? 'bg-indigo-500 text-white' : 'bg-indigo-50 text-indigo-700'}`}>{l}</button>
-                        ))}</div>
-                        <div className="flex gap-1.5 overflow-x-auto no-scrollbar">{HAIR_STYLES.map(([k, l]) => (
-                          <button key={k} onClick={() => saveMyProfile({ avatar: { ...me.avatar, hairStyle: k } })} className={`px-3 py-2 rounded-xl font-bold shrink-0 ${me.avatar.hairStyle === k ? 'bg-purple-500 text-white' : 'bg-purple-50 text-purple-700'}`}>{l}</button>
-                        ))}</div>
-                        <div className="flex gap-2">{HAIR_COLORS.map(c => (
-                          <button key={c} onClick={() => saveMyProfile({ avatar: { ...me.avatar, hairColor: c } })} className={`w-7 h-7 rounded-full border-2 ${me.avatar.hairColor === c ? 'border-purple-600 scale-110' : 'border-white'}`} style={{ background: c }} />
-                        ))}</div>
-                        <div className="flex gap-1.5 overflow-x-auto no-scrollbar">{OUTFIT_STYLES.map(([k, l]) => (
-                          <button key={k} onClick={() => saveMyProfile({ avatar: { ...me.avatar, outfitStyle: k } })} className={`px-3 py-2 rounded-xl font-bold shrink-0 ${me.avatar.outfitStyle === k ? 'bg-pink-500 text-white' : 'bg-pink-50 text-pink-700'}`}>{l}</button>
-                        ))}</div>
-                        <div className="flex gap-2">{OUTFIT_COLORS.map(c => (
-                          <button key={c} onClick={() => saveMyProfile({ avatar: { ...me.avatar, outfitColor: c } })} className={`w-6 h-6 rounded-full border-2 ${me.avatar.outfitColor === c ? 'border-purple-600 scale-110' : 'border-white'}`} style={{ background: c }} />
-                        ))}</div>
-                        <div className="flex gap-2">{BOTTOM_COLORS.map(c => (
-                          <button key={c} onClick={() => saveMyProfile({ avatar: { ...me.avatar, bottomColor: c } })} className={`w-6 h-6 rounded-full border-2 ${me.avatar.bottomColor === c ? 'border-purple-600 scale-110' : 'border-white'}`} style={{ background: c }} />
-                        ))}</div>
-                        <div className="flex gap-1.5 flex-wrap">{[['none', 'Không'], ['glasses', '👓 Kính'], ['bow', '🎀 Nơ'], ['cat', '🐱 Tai mèo']].map(([k, l]) => (
-                          <button key={k} onClick={() => saveMyProfile({ avatar: { ...me.avatar, accessory: k } })} className={`px-3 py-2 rounded-xl font-bold ${me.avatar.accessory === k ? 'bg-purple-500 text-white' : 'bg-purple-50 text-purple-700'}`}>{l}</button>
-                        ))}</div>
-                      </div>
-                    </section>
-
-                    <section className={`lg:col-span-7 pastel-card p-3.5 sm:p-4 space-y-3 ${mobileSplit === 'space' ? 'block' : 'hidden md:block'}`}>
-                      <div className="flex items-center justify-between">
-                        <h2 className="font-extrabold text-purple-700 text-sm sm:text-base">{currentRoom.icon} {currentRoom.name}</h2>
-                        <button onClick={() => { setActiveChat({ type: 'room', targetId: roomId, title: `Phòng ${currentRoom.name}` }); setChatDrawerOpen(true); }}
-                          className="text-xs font-bold text-purple-600 bg-purple-50 px-3 py-1.5 rounded-full">Chat phòng</button>
-                      </div>
-                      <div className="flex gap-1.5 overflow-x-auto no-scrollbar pb-1">{ROOMS.map(r => (
-                        <button key={r.id} onClick={() => { setRoomId(r.id); saveMyProfile({ room_id: r.id }); }} className={`px-3.5 py-1.5 rounded-full text-xs font-bold shrink-0 ${roomId === r.id ? 'bg-purple-500 text-white' : 'bg-purple-50 text-purple-700'}`}>{r.icon} {r.name}</button>
-                      ))}</div>
-                      <div ref={stageRef} className="relative w-full h-[58vw] min-h-[260px] max-h-[390px] rounded-2xl overflow-hidden border-2 border-purple-200 select-none touch-none" style={{ background: currentRoom.bg }}>
-                        <div className="absolute bottom-0 inset-x-0 h-[36%] opacity-55" style={{ background: currentRoom.floor }} />
-                        <RoomBackdrop roomId={roomId} />
-                        {roomOthers.map(u => (
-                          <div key={u.id} className="absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center z-10" style={{ left: `${u.x ?? 50}%`, top: `${u.y ?? 62}%` }}>
-                            {u.bubble && <div className="mb-0.5 px-2 py-0.5 rounded-xl bg-white/95 text-[10px] font-bold shadow whitespace-nowrap">{u.bubble}</div>}
-                            <ChibiAvatar cfg={u.avatar} size={66} />
-                            <span className="mt-[-6px] px-2 py-0.5 rounded-full bg-white/85 text-[10px] font-extrabold text-purple-700">{u.name}</span>
-                          </div>
-                        ))}
-                        <div onPointerDown={() => (draggingRef.current = 'me')} className="absolute -translate-x-1/2 -translate-y-1/2 cursor-grab active:cursor-grabbing flex flex-col items-center z-20" style={{ left: `${me.x ?? 42}%`, top: `${me.y ?? 68}%` }}>
-                          {me.bubble && <div className="mb-0.5 px-2 py-0.5 rounded-xl bg-purple-600 text-white text-[10px] font-bold shadow whitespace-nowrap">{me.bubble}</div>}
-                          <ChibiAvatar cfg={me.avatar} size={76} />
-                          <span className="mt-[-6px] px-2.5 py-0.5 rounded-full bg-purple-500 text-white text-[10px] font-extrabold shadow">{me.name}</span>
-                        </div>
-                      </div>
-                      <div className="space-y-2 text-xs">
-                        <div className="flex gap-1.5 overflow-x-auto no-scrollbar items-center"><span className="font-bold text-slate-400 shrink-0">Dáng:</span>{POSES.map(p => (
-                          <button key={p.id} onClick={() => saveMyProfile({ avatar: { ...me.avatar, pose: p.id } })} className={`px-3 py-1.5 rounded-full font-bold shrink-0 ${me.avatar.pose === p.id ? 'bg-pink-500 text-white' : 'bg-pink-50 text-pink-700'}`}>{p.label}</button>
-                        ))}</div>
-                        <div className="flex gap-1.5 overflow-x-auto no-scrollbar items-center"><span className="font-bold text-slate-400 shrink-0">Biểu cảm:</span>{EXPRESSIONS.map(ex => (
-                          <button key={ex.id} onClick={() => saveMyProfile({ avatar: { ...me.avatar, expression: ex.id } })} className={`px-3 py-1.5 rounded-full font-bold shrink-0 ${me.avatar.expression === ex.id ? 'bg-purple-500 text-white' : 'bg-purple-50 text-purple-700'}`}>{ex.label}</button>
-                        ))}</div>
-                      </div>
-                    </section>
-                  </div>
-                </div>
-              )}
-
-              {tab === 'friends' && (
-                <div className="pastel-card p-4 space-y-3">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                    <h2 className="font-extrabold text-purple-700 text-base">Tìm tài khoản bằng @id</h2>
-                    <div className="flex gap-1.5 overflow-x-auto no-scrollbar">{[['all', 'Tất cả'], ['unfollowed', 'Chưa FL'], ['following', 'Đã FL'], ['friends', 'Bạn bè']].map(([k, l]) => (
-                      <button key={k} onClick={() => setFollowFilter(k)} className={`px-3 py-1.5 rounded-full text-xs font-bold shrink-0 ${followFilter === k ? 'bg-purple-500 text-white' : 'bg-purple-50 text-purple-700'}`}>{l}</button>
-                    ))}</div>
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    {filteredSearch.map(u => {
-                      const rel = getRelation(u);
-                      const dmKey = `dm:${[me.id, u.id].sort().join('_')}`;
-                      return (
-                        <div key={u.id} className="p-3 rounded-2xl bg-purple-50/70 border border-purple-100 flex items-center gap-3">
-                          <ChibiAvatar cfg={u.avatar} size={58} />
-                          <div className="min-w-0 flex-1">
-                            <div className="flex items-center gap-1.5">
-                              <span className="font-extrabold text-sm truncate">{u.name}</span>
-                              <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${rel === 'friends' ? 'bg-emerald-100 text-emerald-700' : rel === 'following' ? 'bg-purple-100 text-purple-700' : 'bg-slate-200 text-slate-600'}`}>
-                                {rel === 'friends' ? 'Bạn bè' : rel === 'following' ? 'Đã FL' : 'Chưa FL'}
-                              </span>
-                            </div>
-                            <div className="text-[11px] text-purple-500 font-bold">@{u.id}</div>
-                            <div className="flex gap-1.5 mt-2 flex-wrap">
-                              <button onClick={() => toggleFollow(u.id)} className={`px-3 py-1.5 rounded-xl text-xs font-bold ${rel === 'unfollowed' ? 'bg-rose-500 text-white' : 'bg-white text-slate-700 border border-slate-200'}`}>
-                                {rel === 'unfollowed' ? '+ Follow' : 'Bỏ FL'}
-                              </button>
-                              <button onClick={() => { setActiveChat({ type: 'dm', targetId: dmKey.replace('dm:', ''), title: `@${u.id}` }); setChatDrawerOpen(true); }} className="px-3 py-1.5 rounded-xl text-xs font-bold bg-purple-500 text-white">Nhắn</button>
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-
-              {tab === 'messages' && (
-                <div className="space-y-4">
-                  <form onSubmit={(e) => {
-                    e.preventDefault();
-                    if (!newGroupName.trim() || !selectedGroupMembers.length) { pushToast('Nhập tên nhóm & chọn bạn'); return; }
-                    const g = { id: 'g-' + Date.now(), name: newGroupName.trim(), members: [me.id, ...selectedGroupMembers] };
-                    setGroups(p => [g, ...p]); setNewGroupName(''); setSelectedGroupMembers([]);
-                    setActiveChat({ type: 'group', targetId: g.id, title: g.name }); setChatDrawerOpen(true);
-                  }} className="pastel-card p-4 space-y-3">
-                    <h2 className="font-extrabold text-purple-700 text-base">Tạo nhóm chat</h2>
-                    <input value={newGroupName} onChange={e => setNewGroupName(e.target.value)} placeholder="Tên nhóm..." className="w-full px-4 py-2.5 rounded-xl border border-purple-200 text-sm" />
-                    <div className="flex flex-wrap gap-2">{others.map(u => {
-                      const checked = selectedGroupMembers.includes(u.id);
-                      return <button type="button" key={u.id} onClick={() => setSelectedGroupMembers(p => checked ? p.filter(x => x !== u.id) : [...p, u.id])} className={`px-3 py-1.5 rounded-full text-xs font-bold border ${checked ? 'bg-purple-500 text-white border-purple-500' : 'bg-white text-purple-700 border-purple-200'}`}>{checked ? '✓ ' : '+ '}{u.name}</button>;
-                    })}</div>
-                    <button type="submit" className="px-4 py-2.5 rounded-xl bg-purple-500 text-white text-xs font-bold">+ Tạo nhóm</button>
-                  </form>
-                  <div className="pastel-card p-4 space-y-2">
-                    {groups.map(g => (
-                      <div key={g.id} onClick={() => { setActiveChat({ type: 'group', targetId: g.id, title: g.name }); setChatDrawerOpen(true); }} className="p-3.5 rounded-2xl bg-pink-50 cursor-pointer flex justify-between">
-                        <span className="font-extrabold text-sm text-purple-800">👥 {g.name}</span>
-                        <span className="text-xs font-bold text-pink-600">{g.members.length} TV →</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {tab === 'profile' && (
-                <div className="pastel-card p-5 max-w-md mx-auto text-center space-y-4">
-                  <div className="flex justify-center"><ChibiAvatar cfg={me.avatar} size={125} /></div>
-                  <h2 className="text-xl font-extrabold text-purple-700">{me.name}</h2>
-                  <p className="text-sm font-bold text-purple-500">@{me.id}</p>
-                  <form onSubmit={handleRenameId} className="flex gap-2 bg-purple-50 p-3 rounded-2xl">
-                    <input value={editIdInput} onChange={e => setEditIdInput(normalizeId(e.target.value))} className="flex-1 px-3 py-2 rounded-xl border border-purple-200 text-sm font-bold bg-white" />
-                    <button type="submit" className="px-4 py-2 rounded-xl bg-purple-500 text-white text-xs font-bold">Lưu ID</button>
-                  </form>
-                  <button onClick={async () => { if (sb) await sb.auth.signOut(); setMe(null); }} className="w-full py-2.5 rounded-xl bg-rose-100 text-rose-600 text-xs font-bold">Đăng xuất</button>
-                </div>
-              )}
-            </main>
-          </div>
-
-          {chatDrawerOpen && (
-            <div className="fixed inset-x-0 bottom-0 h-[72dvh] sm:inset-x-auto sm:bottom-4 sm:right-4 sm:w-80 sm:h-auto z-50 pastel-card rounded-b-none sm:rounded-b-[20px] flex flex-col overflow-hidden border border-purple-200">
-              <div className="px-4 py-3 bg-purple-500 text-white text-sm font-extrabold flex items-center justify-between shrink-0">
-                <span>💬 {activeChat.title}</span>
-                <button onClick={() => setChatDrawerOpen(false)} className="w-7 h-7 rounded-full bg-white/20">✕</button>
-              </div>
-              <div className="flex-1 sm:h-52 p-3 overflow-y-auto space-y-2 bg-white">
-                {messages.map(m => (
-                  <div key={m.id} className={`flex flex-col ${m.sender_id === me.id ? 'items-end' : 'items-start'}`}>
-                    <span className="text-[10px] text-slate-400">{m.sender_name}</span>
-                    <div className={`px-3.5 py-2 rounded-2xl text-xs font-semibold max-w-[85%] ${m.sender_id === me.id ? 'bg-purple-500 text-white' : 'bg-purple-100 text-slate-800'}`}>{m.text}</div>
-                  </div>
-                ))}
-              </div>
-              <div className="px-2.5 py-1.5 flex gap-1.5 overflow-x-auto no-scrollbar bg-purple-50 shrink-0">
-                {STICKERS.map(s => <button key={s} onClick={() => sendMessage(s)} className="px-2.5 py-1 rounded-lg bg-white text-xs font-bold text-purple-700 shrink-0">{s}</button>)}
-              </div>
-              <form onSubmit={e => { e.preventDefault(); sendMessage(); }} className="p-2.5 flex gap-2 bg-white border-t border-purple-100 safe-bottom shrink-0">
-                <input value={draftMsg} onChange={e => setDraftMsg(e.target.value)} placeholder="Nhắn tin..." className="flex-1 px-3.5 py-2.5 rounded-xl border border-purple-200 text-sm focus:outline-none" />
-                <button type="submit" className="px-4 py-2.5 rounded-xl bg-purple-500 text-white text-xs font-bold">Gửi</button>
-              </form>
-            </div>
-          )}
-
-          <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur border-t border-purple-100 flex justify-around pt-1.5 safe-bottom">
-            {[
-              { id: 'studio', label: 'Space', icon: '🏡' },
-              { id: 'friends', label: 'Tìm ID', icon: '🔎' },
-              { id: 'messages', label: 'Nhóm', icon: '💌' },
-              { id: 'profile', label: 'Tôi', icon: '👤' },
-            ].map(item => (
-              <button key={item.id} onClick={() => setTab(item.id)} className={`flex flex-col items-center px-4 py-1.5 rounded-xl text-[11px] font-extrabold ${tab === item.id ? 'text-purple-600 bg-purple-50' : 'text-slate-400'}`}>
-                <span className="text-lg leading-none">{item.icon}</span>
-                <span className="mt-0.5">{item.label}</span>
-              </button>
-            ))}
-          </nav>
-        </div>
-      );
+      return `
+        <svg class="chibi-svg" width="74" height="92" viewBox="0 0 80 96">
+          <ellipse cx="40" cy="90" rx="22" ry="5" fill="rgba(0,0,0,0.14)"/>
+          ${hairBack}
+          ${body}
+          <circle cx="40" cy="37" r="20" fill="#ffe5d0"/>
+          ${hairFront}
+          ${eyes}
+          <circle cx="27" cy="44" r="3.5" fill="#fca5a5" opacity="0.65"/>
+          <circle cx="53" cy="44" r="3.5" fill="#fca5a5" opacity="0.65"/>
+          <path d="M35 46 Q40 51 45 46" stroke="#be123c" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+        </svg>`;
     }
 
-    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+    // Auth preview
+    $('authPreview').innerHTML = renderChibiSVG(myStyle);
+
+    // Build swatches
+    function buildSwatches(containerId, colors, current, onPick) {
+      const box = $(containerId);
+      box.innerHTML = '';
+      colors.forEach(c => {
+        const d = document.createElement('div');
+        d.className = 'swatch' + (c === current ? ' active' : '');
+        d.style.background = c;
+        d.onclick = () => onPick(c);
+        box.appendChild(d);
+      });
+    }
+
+    function syncControlUI() {
+      document.querySelectorAll('#hairBtns .btn-sm').forEach(b => b.classList.toggle('active', b.dataset.hair === myStyle.hair));
+      document.querySelectorAll('#outfitBtns .btn-sm').forEach(b => b.classList.toggle('active', b.dataset.outfit === myStyle.outfit));
+      document.querySelectorAll('#actionBtns .btn-sm').forEach(b => b.classList.toggle('active', b.dataset.action === myStyle.action));
+      buildSwatches('hairColors', HAIR_PALETTE, myStyle.hairColor, c => { myStyle.hairColor = c; saveMyState(); });
+      buildSwatches('outfitColors', OUTFIT_PALETTE, myStyle.outfitColor, c => { myStyle.outfitColor = c; saveMyState(); });
+    }
+
+    document.querySelectorAll('#hairBtns .btn-sm').forEach(b => b.onclick = () => { myStyle.hair = b.dataset.hair; saveMyState(); });
+    document.querySelectorAll('#outfitBtns .btn-sm').forEach(b => b.onclick = () => { myStyle.outfit = b.dataset.outfit; saveMyState(); });
+    document.querySelectorAll('#actionBtns .btn-sm').forEach(b => b.onclick = () => { myStyle.action = b.dataset.action; saveMyState(); });
+
+    // Auth Toggle
+    $('toggleAuth').onclick = () => {
+      isRegister = !isRegister;
+      $('handleInp').classList.toggle('hidden', !isRegister);
+      $('authBtn').textContent = isRegister ? 'Đăng ký & tạo @ID' : 'Đăng nhập';
+      $('toggleAuth').textContent = isRegister ? 'Đã có tài khoản? Đăng nhập' : 'Chưa có tài khoản? Đăng ký';
+      $('authErr').textContent = '';
+    };
+
+    $('authBtn').onclick = async () => {
+      const email = $('emailInp').value.trim();
+      const password = $('passInp').value;
+      const handle = ($('handleInp').value.trim() || email.split('@')[0]).replace(/[^a-zA-Z0-9_]/g, '').toLowerCase();
+      $('authErr').textContent = '';
+      if (!email || password.length < 6) {
+        $('authErr').textContent = 'Nhập đúng Gmail và mật khẩu tối thiểu 6 ký tự.';
+        return;
+      }
+      let res;
+      if (isRegister) {
+        res = await sb.auth.signUp({ email, password });
+        if (res.error) { $('authErr').textContent = res.error.message; return; }
+        if (res.data?.user) {
+          await sb.from('profiles').upsert({
+            id: res.data.user.id,
+            handle: handle || ('user_' + Date.now()),
+            x: 35 + Math.random() * 30,
+            y: 65 + Math.random() * 18,
+            color: encodeMeta(myStyle)
+          });
+        }
+      } else {
+        res = await sb.auth.signInWithPassword({ email, password });
+        if (res.error) { $('authErr').textContent = res.error.message; return; }
+      }
+      await bootSession();
+    };
+
+    $('logoutBtn').onclick = async () => {
+      await sb.auth.signOut();
+      location.reload();
+    };
+
+    async function saveMyState(pos) {
+      if (!me) return;
+      syncControlUI();
+      const p = profiles[me.id] || { id: me.id, handle: me.email.split('@')[0], x: 50, y: 74 };
+      const updateObj = {
+        id: me.id,
+        handle: p.handle,
+        x: pos ? pos.x : (p.x ?? 50),
+        y: pos ? pos.y : (p.y ?? 74),
+        color: encodeMeta(myStyle)
+      };
+      profiles[me.id] = { ...p, ...updateObj };
+      renderWorld();
+      await sb.from('profiles').upsert(updateObj);
+    }
+
+    $('world').onclick = e => {
+      if (!me) return;
+      const rect = $('world').getBoundingClientRect();
+      const x = Math.max(8, Math.min(92, ((e.clientX - rect.left) / rect.width) * 100));
+      const y = Math.max(48, Math.min(95, ((e.clientY - rect.top) / rect.height) * 100));
+      saveMyState({ x, y });
+    };
+
+    function renderWorld() {
+      const world = $('world');
+      world.querySelectorAll('.avatar').forEach(el => el.remove());
+      Object.values(profiles).forEach(p => {
+        const st = decodeMeta(p.color);
+        const div = document.createElement('div');
+        div.className = 'avatar act-' + st.action;
+        div.style.left = (p.x ?? 50) + '%';
+        div.style.top = (p.y ?? 74) + '%';
+        div.innerHTML = `
+          <div class="action-fx">${getActionIcon(st.action)}</div>
+          <div class="nametag">@${p.handle || 'user'}</div>
+          ${renderChibiSVG(st)}
+        `;
+        world.appendChild(div);
+      });
+    }
+
+    function renderUsers() {
+      const q = $('searchInp').value.trim().toLowerCase();
+      const box = $('userList');
+      box.innerHTML = '';
+      Object.values(profiles).forEach(p => {
+        const h = (p.handle || '').toLowerCase();
+        if (q && !h.includes(q)) return;
+        const item = document.createElement('div');
+        item.className = 'user-item';
+        const isMe = me && p.id === me.id;
+        item.innerHTML = `<strong>@${p.handle || 'user'} ${isMe ? '(bạn)' : ''}</strong>`;
+        if (!isMe) {
+          const btn = document.createElement('button');
+          btn.className = 'btn-sm';
+          btn.textContent = 'Follow';
+          btn.onclick = () => { btn.textContent = 'Đã Follow ✓'; btn.classList.add('active'); };
+          item.appendChild(btn);
+        }
+        box.appendChild(item);
+      });
+    }
+    $('searchInp').oninput = renderUsers;
+
+    function appendMessage(m) {
+      const box = $('chatBox');
+      const isMe = me && m.sender_id === me.id;
+      const who = profiles[m.sender_id]?.handle || 'user';
+      const div = document.createElement('div');
+      div.className = 'msg ' + (isMe ? 'me' : 'other');
+      div.innerHTML = `<div class="who">@${who}</div><div></div>`;
+      div.lastChild.textContent = m.content || '';
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    $('sendBtn').onclick = async () => {
+      const content = $('chatInp').value.trim();
+      if (!content || !me) return;
+      $('chatInp').value = '';
+      await sb.from('messages').insert({ sender_id: me.id, content });
+    };
+    $('chatInp').addEventListener('keydown', e => { if (e.key === 'Enter') $('sendBtn').click(); });
+
+    async function loadAll() {
+      const { data: profs } = await sb.from('profiles').select('*');
+      if (profs) {
+        profs.forEach(p => profiles[p.id] = p);
+        if (profiles[me.id]) {
+          myStyle = decodeMeta(profiles[me.id].color);
+          $('myTag').textContent = '@' + (profiles[me.id].handle || 'user');
+        }
+      }
+      const { data: msgs } = await sb.from('messages').select('*').order('created_at', { ascending: true }).limit(50);
+      $('chatBox').innerHTML = '';
+      if (msgs) msgs.forEach(appendMessage);
+      syncControlUI();
+      renderWorld();
+      renderUsers();
+    }
+
+    function subscribeRealtime() {
+      sb.channel('chibiverse-live')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, payload => {
+          const p = payload.new;
+          if (!p?.id) return;
+          profiles[p.id] = p;
+          if (me && p.id === me.id) $('myTag').textContent = '@' + (p.handle || 'user');
+          renderWorld();
+          renderUsers();
+        })
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, payload => {
+          if (payload.new) appendMessage(payload.new);
+        })
+        .subscribe();
+    }
+
+    async function bootSession() {
+      const { data } = await sb.auth.getUser();
+      if (!data?.user) return;
+      me = data.user;
+      $('authScreen').classList.add('hidden');
+      $('appScreen').classList.remove('hidden');
+      await loadAll();
+      if (!profiles[me.id]) {
+        await sb.from('profiles').upsert({
+          id: me.id,
+          handle: me.email.split('@')[0],
+          x: 45, y: 74,
+          color: encodeMeta(myStyle)
+        });
+        await loadAll();
+      }
+      subscribeRealtime();
+    }
+
+    bootSession();
   </script>
 </body>
 </html>

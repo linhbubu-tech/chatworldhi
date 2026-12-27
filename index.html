@@ -35,7 +35,10 @@
     const SUPABASE_URL = 'https://yydtgvuvxiyrwpmunxoe.supabase.co';
 	const SUPABASE_ANON_KEY = 'sb_publishable_8Y-Dx0XAJ5Jg96kw2xDyKw_xTIVfw-w';
     const HAS_SUPABASE =
+     typeof window !== 'undefined' &&
+     Boolean(window.supabase?.createClient) &&
       SUPABASE_URL.startsWith('https://') &&
+      SUPABASE_ANON_KEY.trim().length > 20;
     const sb = HAS_SUPABASE ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
 
     const normalizeId = (raw) =>

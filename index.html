@@ -28,6 +28,7 @@
     @keyframes petBob { 0%,100% { transform: translateY(0px); } 50% { transform: translateY(-4px); } }
     @keyframes popIn { 0% { opacity: 0; transform: scale(0.84); } 100% { opacity: 1; transform: scale(1); } }
     @keyframes noticeSlide { 0% { opacity: 0; transform: translateY(-10px); } 15% { opacity: 1; transform: translateY(0); } 85% { opacity: 1; transform: translateY(0); } 100% { opacity: 0; transform: translateY(-8px); } }
+    @keyframes coinFly { 0% { opacity: 0; transform: translateY(14px) scale(0.5) rotate(-18deg); } 30% { opacity: 1; transform: translateY(-10px) scale(1.15) rotate(12deg); } 100% { opacity: 0; transform: translateY(-56px) scale(0.9) rotate(28deg); } }
     .anim-bounce { animation: float 1.3s ease-in-out infinite; }
     .anim-hop { animation: hop 0.65s ease-in-out infinite; }
     .anim-dance { animation: dance 0.9s ease-in-out infinite; }
@@ -37,9 +38,10 @@
     .anim-pet { animation: petBob 1.4s ease-in-out infinite; }
     .anim-pop { animation: popIn 0.24s ease-out; }
     .anim-notice { animation: noticeSlide 4.2s ease-in-out forwards; }
+    .anim-coin-fly { animation: coinFly 1.15s ease-out forwards; }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-    .safe-pb { padding-bottom: calc(4.5rem + env(safe-area-inset-bottom)); }
+    .safe-pb { padding-bottom: calc(4.8rem + env(safe-area-inset-bottom)); }
     .safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
   </style>
 </head>
@@ -61,6 +63,122 @@
 
     const normalizeId = (raw) =>
       raw.trim().toLowerCase().replace(/^@+/, '').replace(/[^a-z0-9._-]/g, '').slice(0, 20);
+
+    const PET_EMOJI_MAP = { bear: '🧸', cat: '🐱', dog: '🐶', rabbit: '🐰', fox: '🦊' };
+    const PET_LABEL_MAP = { bear: 'Gấu', cat: 'Mèo', dog: 'Chó', rabbit: 'Thỏ', fox: 'Cáo' };
+
+    // --- STAR COINS HELPERS (GMT+7) ---
+    const getVietnamDayKey = (d = new Date()) => {
+      const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(d);
+      const y = parts.find(p => p.type === 'year')?.value || '2026';
+      const m = parts.find(p => p.type === 'month')?.value || '01';
+      const day = parts.find(p => p.type === 'day')?.value || '01';
+      return `${y}-${m}-${day}`;
+    };
+    const formatVnTime = (iso) => {
+      try {
+        return new Intl.DateTimeFormat('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }).format(new Date(iso));
+      } catch { return ''; }
+    };
+    const DEFAULT_STAR_STATE = (dayKey = getVietnamDayKey()) => ({
+      balance: 100,
+      totalEarned: 100,
+      totalSpent: 0,
+      transactions: [
+        { id: 'tx_init', category: 'ACHIEVEMENT', amount: 100, reason: 'Quà chào mừng ChibiVerse', at: new Date().toISOString() },
+      ],
+      loginCycleDays: [],
+      loginClaimedMilestones: [],
+      dayKey,
+      dailyEarned: { login: 0, quest: 0, pet: 0 },
+      quests: {
+        chat_friend: { progress: 0, target: 1, claimed: false },
+        visit_home: { progress: 0, target: 1, claimed: false },
+        decorate_home: { progress: 0, target: 1, claimed: false },
+        play_pet: { progress: 0, target: 1, claimed: false },
+        change_outfit: { progress: 0, target: 1, claimed: false },
+      },
+      questHistory: [],
+      myPets: [
+        { id: 'pet_default_1', type: 'cat', name: 'Miu', hunger: 80, mood: 85 },
+      ],
+      activePetId: 'pet_default_1',
+      petCare: {
+        actionsDoneToday: [],
+        actionCountsToday: { feed: 0, play: 0, bath: 0, pet: 0, rest: 0 },
+        lastActionAt: {},
+        bonusClaimed: false,
+        history: [],
+      },
+      collection: {
+        hair: ['short', 'long', 'buns', 'wavy'],
+        outfit: ['hoodie', 'babydoll', 'cardigan', 'dress'],
+        accessory: ['none', 'glasses'],
+        shoe: ['sneaker'],
+        furniture: [],
+        pet: ['none', 'cat', 'rabbit'],
+        sticker: STICKERS.slice(0, 3),
+      },
+    });
+    const DAILY_QUEST_LIMIT = 30;
+    const DAILY_PET_LIMIT = 25;
+    const QUEST_DEFS = [
+      { id: 'chat_friend', code: 'QUEST 01', icon: '💬', title: 'CHAT WITH FRIEND', desc: 'Gửi ít nhất một tin nhắn thực tế cho bạn bè.', reward: 5 },
+      { id: 'visit_home', code: 'QUEST 02', icon: '🏠', title: 'VISIT A HOME', desc: 'Ghé thăm căn nhà của một người dùng khác.', reward: 5 },
+      { id: 'decorate_home', code: 'QUEST 03', icon: '🛋️', title: 'DECORATE YOUR HOME', desc: 'Thay đổi nội thất trong nhà và lưu thành công.', reward: 10 },
+      { id: 'play_pet', code: 'QUEST 04', icon: '🐾', title: 'PLAY WITH PET', desc: 'Hoàn thành một hoạt động tương tác với thú cưng.', reward: 5 },
+      { id: 'change_outfit', code: 'QUEST 05', icon: '👗', title: 'CHANGE YOUR OUTFIT', desc: 'Thay đổi món đồ trên nhân vật và lưu outfit mới.', reward: 5 },
+    ];
+    const PET_CARE_ACTIONS = [
+      { id: 'feed', icon: '🍖', label: 'FEED', desc: 'Cho ăn', reward: 5, cooldownMs: 8000, maxPerDay: 2 },
+      { id: 'play', icon: '🎾', label: 'PLAY', desc: 'Chơi đùa', reward: 5, cooldownMs: 8000, maxPerDay: 2 },
+      { id: 'bath', icon: '🛁', label: 'BATH', desc: 'Tắm', reward: 5, cooldownMs: 10000, maxPerDay: 1 },
+      { id: 'pet', icon: '🤚', label: 'PET', desc: 'Vuốt ve', reward: 4, cooldownMs: 6000, maxPerDay: 2 },
+      { id: 'rest', icon: '💤', label: 'REST', desc: 'Nghỉ ngơi', reward: 4, cooldownMs: 10000, maxPerDay: 1 },
+    ];
+    const SHOP_ITEMS = [
+      { id: 'hair_twin', shop: 'HAIR SHOP', category: 'hair', key: 'twin', name: 'Tóc hai bên', price: 35, icon: '🎀' },
+      { id: 'hair_anime', shop: 'HAIR SHOP', category: 'hair', key: 'anime', name: 'Tóc Anime', price: 45, icon: '✨' },
+      { id: 'outfit_princess_gown', shop: 'FASHION SHOP', category: 'outfit', key: 'princess_gown', name: 'Đầm công chúa', price: 60, icon: '👑' },
+      { id: 'outfit_kimono', shop: 'FASHION SHOP', category: 'outfit', key: 'kimono', name: 'Kimono', price: 55, icon: '🌸' },
+      { id: 'acc_crown', shop: 'ACCESSORIES SHOP', category: 'accessory', key: 'crown', name: 'Vương miện', price: 40, icon: '👑' },
+      { id: 'acc_wings', shop: 'ACCESSORIES SHOP', category: 'accessory', key: 'wings', name: 'Cánh thiên thần', price: 70, icon: '🪽' },
+      { id: 'shoe_boots', shop: 'SHOE SHOP', category: 'shoe', key: 'boots', name: 'Boots cá tính', price: 30, icon: '🥾' },
+      { id: 'furn_sofa_double', shop: 'FURNITURE SHOP', category: 'furniture', key: 'sofa_double', name: 'Sofa đôi pastel', price: 50, icon: '🛋️' },
+      { id: 'furn_fountain', shop: 'FURNITURE SHOP', category: 'furniture', key: 'fountain', name: 'Đài phun nước', price: 65, icon: '⛲' },
+      { id: 'pet_fox', shop: 'PET SHOP', category: 'pet', key: 'fox', name: 'Cáo con', price: 55, icon: '🦊' },
+      { id: 'pet_bear', shop: 'PET SHOP', category: 'pet', key: 'bear', name: 'Gấu bông', price: 45, icon: '🧸' },
+      { id: 'sticker_love', shop: 'STICKER SHOP', category: 'sticker', key: '💕 Love!', price: 15, icon: '💕' },
+      { id: 'sticker_star', shop: 'STICKER SHOP', category: 'sticker', key: '🌟 Star!', price: 15, icon: '🌟' },
+    ];
+    const TX_LABELS = {
+      DAILY_LOGIN: 'Đăng nhập',
+      DAILY_QUEST: 'Nhiệm vụ',
+      PET_CARE: 'Chăm pet',
+      ACHIEVEMENT: 'Thành tích',
+      SHOP: 'Cửa hàng',
+    };
+    function playStarSound(enabled) {
+      if (!enabled || typeof window === 'undefined') return;
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        const ctx = new Ctx();
+        const notes = [587.33, 880, 1174.66];
+        notes.forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.value = freq;
+          gain.gain.setValueAtTime(0.001, ctx.currentTime + i * 0.08);
+          gain.gain.exponentialRampToValueAtTime(0.08, ctx.currentTime + i * 0.08 + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + i * 0.08 + 0.25);
+          osc.connect(gain); gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + i * 0.08);
+          osc.stop(ctx.currentTime + i * 0.08 + 0.26);
+        });
+      } catch {}
+    }
 
     const ROOMS = [
       { id: 'cafe', name: 'Quán cà phê', bg: 'linear-gradient(180deg, #fef3c7 0%, #fbcfe8 100%)', icon: '☕', floor: '#f5d0fe' },
@@ -252,144 +370,18 @@
         case 'night_lamp': return (<svg width="46" height="76" viewBox="0 0 46 76"><circle cx="23" cy="22" r="18" fill="#fef08a" opacity="0.32"/><polygon points="9,34 37,34 30,10 16,10" fill={color} stroke={s} strokeWidth="2"/><rect x="21" y="34" width="4" height="32" fill="#94a3b8"/><ellipse cx="23" cy="67" rx="12" ry="4.5" fill="#cbd5e1" stroke={s} strokeWidth="1.5"/></svg>);
         case 'wall_art': return (<svg width="62" height="72" viewBox="0 0 62 72"><rect x="6" y="6" width="50" height="60" rx="8" fill="#f5dcc4" stroke={s} strokeWidth="2"/><rect x="12" y="12" width="38" height="48" rx="4" fill="#fff7ed"/><circle cx="31" cy="34" r="9" fill={color}/><rect x="29" y="42" width="4" height="12" fill="#4ade80"/></svg>);
         case 'bookshelf': return (<svg width="72" height="82" viewBox="0 0 72 82"><rect x="8" y="6" width="56" height="70" rx="8" fill={color} stroke={s} strokeWidth="2"/><line x1="12" y1="30" x2="60" y2="30" stroke={s} strokeWidth="2"/><line x1="12" y1="54" x2="60" y2="54" stroke={s} strokeWidth="2"/><rect x="16" y="12" width="8" height="17" rx="2" fill="#93c5fd"/><rect x="26" y="14" width="8" height="15" rx="2" fill="#f9a8d4"/><rect x="38" y="36" width="8" height="17" rx="2" fill="#fde047"/><rect x="48" y="38" width="8" height="15" rx="2" fill="#86efac"/></svg>);
-
-        /* --- NHÀ BẾP CHI TIẾT --- */
-        case 'fridge': return (
-          <svg width="68" height="94" viewBox="0 0 68 94">
-            <rect x="12" y="6" width="44" height="82" rx="7" fill={color} stroke={s} strokeWidth="2.2" />
-            <line x1="34" y1="6" x2="34" y2="88" stroke={s} strokeWidth="2.2" />
-            <rect x="17" y="30" width="9" height="13" rx="2" fill="#64748b" />
-            <line x1="29" y1="24" x2="29" y2="44" stroke={s} strokeWidth="2.5" strokeLinecap="round" />
-            <line x1="39" y1="24" x2="39" y2="44" stroke={s} strokeWidth="2.5" strokeLinecap="round" />
-            <rect x="41" y="18" width="10" height="12" rx="1.5" fill="#fef9c3" stroke="#ca8a04" strokeWidth="1" />
-            <rect x="45" y="33" width="7" height="7" rx="1" fill="#fed7aa" stroke="#ea580c" strokeWidth="0.9" />
-          </svg>
-        );
-        case 'stove': return (
-          <svg width="78" height="86" viewBox="0 0 78 86">
-            <ellipse cx="48" cy="18" rx="13" ry="5" fill="#cbd5e1" stroke={s} strokeWidth="2" />
-            <rect x="37" y="16" width="22" height="13" rx="3" fill="#e2e8f0" stroke={s} strokeWidth="2" />
-            <line x1="34" y1="19" x2="31" y2="17" stroke={s} strokeWidth="2" strokeLinecap="round" />
-            <rect x="14" y="28" width="50" height="52" rx="6" fill="#64748b" stroke={s} strokeWidth="2.2" />
-            <rect x="19" y="34" width="40" height="10" rx="2" fill="#475569" stroke={s} strokeWidth="1.5" />
-            <circle cx="25" cy="39" r="2.2" fill="#cbd5e1" /><circle cx="33" cy="39" r="2.2" fill="#cbd5e1" /><circle cx="45" cy="39" r="2.2" fill="#cbd5e1" /><circle cx="53" cy="39" r="2.2" fill="#cbd5e1" />
-            <rect x="20" y="50" width="38" height="23" rx="3" fill="#334155" stroke={s} strokeWidth="1.8" />
-            <line x1="25" y1="56" x2="53" y2="56" stroke="#94a3b8" strokeWidth="1.5" />
-            <line x1="25" y1="62" x2="53" y2="62" stroke="#94a3b8" strokeWidth="1.5" />
-          </svg>
-        );
-        case 'microwave': return (
-          <svg width="86" height="64" viewBox="0 0 86 64">
-            <rect x="8" y="12" width="70" height="42" rx="6" fill={color} stroke={s} strokeWidth="2.2" />
-            <rect x="14" y="18" width="42" height="30" rx="4" fill="#475569" stroke={s} strokeWidth="2" />
-            <ellipse cx="35" cy="35" rx="12" ry="7" fill="#f59e0b" stroke="#b45309" strokeWidth="1.5" />
-            <circle cx="66" cy="24" r="4" fill="#cbd5e1" stroke={s} strokeWidth="1.5" />
-            <rect x="62" y="32" width="8" height="4" rx="1" fill="#334155" />
-            <rect x="62" y="40" width="8" height="4" rx="1" fill="#334155" />
-            <rect x="14" y="54" width="6" height="4" rx="1" fill={s} /><rect x="66" y="54" width="6" height="4" rx="1" fill={s} />
-          </svg>
-        );
-        case 'kitchen_cab': return (
-          <svg width="88" height="72" viewBox="0 0 88 72">
-            <path d="M22 24 L22 14 L32 14 L32 24 Z" fill="#d97706" stroke={s} strokeWidth="1.5" />
-            <circle cx="27" cy="12" r="8" fill="#4ade80" stroke={s} strokeWidth="1.5" />
-            <rect x="56" y="13" width="12" height="11" rx="2" fill="#fffbeb" stroke={s} strokeWidth="1.5" />
-            <rect x="12" y="24" width="64" height="42" rx="5" fill={color} stroke={s} strokeWidth="2.2" />
-            <rect x="18" y="30" width="22" height="8" rx="1.5" fill="#d6a373" stroke={s} strokeWidth="1.5" />
-            <rect x="18" y="41" width="22" height="8" rx="1.5" fill="#d6a373" stroke={s} strokeWidth="1.5" />
-            <rect x="18" y="52" width="22" height="8" rx="1.5" fill="#d6a373" stroke={s} strokeWidth="1.5" />
-            <rect x="45" y="30" width="25" height="30" rx="2" fill="#d6a373" stroke={s} strokeWidth="1.5" />
-            <line x1="57" y1="30" x2="57" y2="60" stroke={s} strokeWidth="1.5" />
-          </svg>
-        );
-        case 'sink': return (
-          <svg width="88" height="66" viewBox="0 0 88 66">
-            <path d="M40 24 L40 12 Q40 8 46 8 Q51 8 51 15" fill="none" stroke="#94a3b8" strokeWidth="4" strokeLinecap="round" />
-            <circle cx="56" cy="22" r="7" fill="#f0f9ff" stroke="#94a3b8" strokeWidth="1.5" />
-            <circle cx="66" cy="24" r="5.5" fill="#f0f9ff" stroke="#94a3b8" strokeWidth="1.5" />
-            <path d="M12 28 L78 28 L66 56 L22 56 Z" fill={color} stroke={s} strokeWidth="2.2" strokeLinejoin="round" />
-            <ellipse cx="38" cy="40" rx="16" ry="9" fill="#94a3b8" stroke={s} strokeWidth="1.8" />
-            <circle cx="38" cy="41" r="2.5" fill="#334155" />
-          </svg>
-        );
-        case 'dining_table': return (
-          <svg width="92" height="64" viewBox="0 0 92 64">
-            <line x1="24" y1="36" x2="22" y2="56" stroke={s} strokeWidth="4" strokeLinecap="round" />
-            <line x1="68" y1="36" x2="70" y2="56" stroke={s} strokeWidth="4" strokeLinecap="round" />
-            <line x1="36" y1="38" x2="35" y2="52" stroke={s} strokeWidth="3" strokeLinecap="round" />
-            <line x1="56" y1="38" x2="57" y2="52" stroke={s} strokeWidth="3" strokeLinecap="round" />
-            <polygon points="10,34 82,34 72,20 20,20" fill={color} stroke={s} strokeWidth="2.2" strokeLinejoin="round" />
-            <polygon points="28,31 64,31 58,22 34,22" fill="#fef3c7" stroke={s} strokeWidth="1.5" />
-            <ellipse cx="46" cy="22" rx="9" ry="5" fill="#fde68a" stroke={s} strokeWidth="1.6" />
-          </svg>
-        );
-        case 'shelf': return (
-          <svg width="74" height="82" viewBox="0 0 74 82">
-            <rect x="14" y="10" width="46" height="64" rx="4" fill="#cbd5e1" stroke={s} strokeWidth="2" />
-            <line x1="14" y1="32" x2="60" y2="32" stroke={s} strokeWidth="2.5" />
-            <line x1="14" y1="53" x2="60" y2="53" stroke={s} strokeWidth="2.5" />
-            <rect x="20" y="17" width="9" height="14" rx="2" fill="#f59e0b" stroke={s} strokeWidth="1.4" />
-            <rect x="33" y="19" width="9" height="12" rx="2" fill="#fde047" stroke={s} strokeWidth="1.4" />
-            <rect x="46" y="18" width="8" height="13" rx="2" fill="#d97706" stroke={s} strokeWidth="1.4" />
-            <rect x="20" y="40" width="11" height="12" rx="2" fill="#86efac" stroke={s} strokeWidth="1.4" />
-            <rect x="47" y="38" width="7" height="14" rx="2" fill="#a16207" stroke={s} strokeWidth="1.4" />
-            <ellipse cx="27" cy="64" rx="8" ry="5" fill="#bae6fd" stroke={s} strokeWidth="1.5" />
-            <rect x="40" y="59" width="16" height="11" rx="2" fill="#fde68a" stroke={s} strokeWidth="1.5" />
-          </svg>
-        );
-
-        /* --- SÂN THƯỢNG CHI TIẾT --- */
-        case 'patio_set': return (
-          <svg width="96" height="66" viewBox="0 0 96 66">
-            <rect x="14" y="24" width="18" height="22" rx="3" fill="#b47b56" stroke={s} strokeWidth="2" />
-            <rect x="64" y="24" width="18" height="22" rx="3" fill="#b47b56" stroke={s} strokeWidth="2" />
-            <ellipse cx="48" cy="36" rx="20" ry="8" fill={color} stroke={s} strokeWidth="2.2" />
-            <line x1="48" y1="44" x2="48" y2="58" stroke={s} strokeWidth="3.5" />
-            <rect x="43" y="16" width="10" height="10" rx="2" fill="#d97706" stroke={s} strokeWidth="1.4" />
-            <circle cx="48" cy="14" r="7" fill="#4ade80" stroke={s} strokeWidth="1.4" />
-          </svg>
-        );
-        case 'swing': return (
-          <svg width="96" height="82" viewBox="0 0 96 82">
-            <line x1="22" y1="14" x2="14" y2="74" stroke={s} strokeWidth="4" strokeLinecap="round" />
-            <line x1="74" y1="14" x2="82" y2="74" stroke={s} strokeWidth="4" strokeLinecap="round" />
-            <path d="M18 22 Q48 4 78 22 L74 30 Q48 16 22 30 Z" fill="#fef3c7" stroke={s} strokeWidth="2" />
-            <line x1="30" y1="26" x2="30" y2="52" stroke={s} strokeWidth="2" />
-            <line x1="66" y1="26" x2="66" y2="52" stroke={s} strokeWidth="2" />
-            <rect x="24" y="50" width="48" height="13" rx="4" fill={color} stroke={s} strokeWidth="2" />
-            <rect x="29" y="45" width="11" height="9" rx="2" fill="#99f6e4" stroke={s} strokeWidth="1.4" />
-            <rect x="56" y="45" width="11" height="9" rx="2" fill="#fed7aa" stroke={s} strokeWidth="1.4" />
-          </svg>
-        );
-        case 'lounger': return (
-          <svg width="98" height="62" viewBox="0 0 98 62">
-            <path d="M18 36 L48 14 L58 20 L30 42 Z" fill={color} stroke={s} strokeWidth="2.2" />
-            <path d="M26 42 L82 32 L84 42 L28 52 Z" fill="#fef3c7" stroke={s} strokeWidth="2.2" />
-            <line x1="34" y1="48" x2="34" y2="58" stroke={s} strokeWidth="3" />
-            <line x1="74" y1="42" x2="74" y2="54" stroke={s} strokeWidth="3" />
-            <circle cx="78" cy="52" r="5" fill="#475569" stroke={s} strokeWidth="1.6" />
-          </svg>
-        );
-        case 'parasol': return (
-          <svg width="88" height="86" viewBox="0 0 88 86">
-            <line x1="44" y1="28" x2="44" y2="76" stroke="#b47b56" strokeWidth="4" />
-            <ellipse cx="44" cy="76" rx="14" ry="5" fill="#94a3b8" stroke={s} strokeWidth="1.8" />
-            <path d="M12 36 Q44 8 76 36 Q60 40 44 34 Q28 40 12 36 Z" fill={color} stroke={s} strokeWidth="2.2" />
-            <path d="M28 35 Q44 14 60 35 Z" fill="#fef3c7" stroke={s} strokeWidth="1.6" />
-          </svg>
-        );
-        case 'fence': return (
-          <svg width="108" height="64" viewBox="0 0 108 64">
-            <rect x="10" y="14" width="12" height="44" rx="3" fill={color} stroke={s} strokeWidth="2" />
-            <circle cx="16" cy="12" r="5" fill={color} stroke={s} strokeWidth="1.8" />
-            <rect x="86" y="14" width="12" height="44" rx="3" fill={color} stroke={s} strokeWidth="2" />
-            <circle cx="92" cy="12" r="5" fill={color} stroke={s} strokeWidth="1.8" />
-            <rect x="20" y="22" width="68" height="6" fill={color} stroke={s} strokeWidth="1.8" />
-            <rect x="20" y="46" width="68" height="6" fill={color} stroke={s} strokeWidth="1.8" />
-            {[28, 40, 52, 64, 76].map(x => <rect key={x} x={x} y="27" width="6" height="20" rx="2" fill="#d4a373" stroke={s} strokeWidth="1.4" />)}
-          </svg>
-        );
-
+        case 'fridge': return (<svg width="68" height="94" viewBox="0 0 68 94"><rect x="12" y="6" width="44" height="82" rx="7" fill={color} stroke={s} strokeWidth="2.2" /><line x1="34" y1="6" x2="34" y2="88" stroke={s} strokeWidth="2.2" /><rect x="17" y="30" width="9" height="13" rx="2" fill="#64748b" /><line x1="29" y1="24" x2="29" y2="44" stroke={s} strokeWidth="2.5" strokeLinecap="round" /><line x1="39" y1="24" x2="39" y2="44" stroke={s} strokeWidth="2.5" strokeLinecap="round" /><rect x="41" y="18" width="10" height="12" rx="1.5" fill="#fef9c3" stroke="#ca8a04" strokeWidth="1" /><rect x="45" y="33" width="7" height="7" rx="1" fill="#fed7aa" stroke="#ea580c" strokeWidth="0.9" /></svg>);
+        case 'stove': return (<svg width="78" height="86" viewBox="0 0 78 86"><ellipse cx="48" cy="18" rx="13" ry="5" fill="#cbd5e1" stroke={s} strokeWidth="2" /><rect x="37" y="16" width="22" height="13" rx="3" fill="#e2e8f0" stroke={s} strokeWidth="2" /><line x1="34" y1="19" x2="31" y2="17" stroke={s} strokeWidth="2" strokeLinecap="round" /><rect x="14" y="28" width="50" height="52" rx="6" fill="#64748b" stroke={s} strokeWidth="2.2" /><rect x="19" y="34" width="40" height="10" rx="2" fill="#475569" stroke={s} strokeWidth="1.5" /><circle cx="25" cy="39" r="2.2" fill="#cbd5e1" /><circle cx="33" cy="39" r="2.2" fill="#cbd5e1" /><circle cx="45" cy="39" r="2.2" fill="#cbd5e1" /><circle cx="53" cy="39" r="2.2" fill="#cbd5e1" /><rect x="20" y="50" width="38" height="23" rx="3" fill="#334155" stroke={s} strokeWidth="1.8" /><line x1="25" y1="56" x2="53" y2="56" stroke="#94a3b8" strokeWidth="1.5" /><line x1="25" y1="62" x2="53" y2="62" stroke="#94a3b8" strokeWidth="1.5" /></svg>);
+        case 'microwave': return (<svg width="86" height="64" viewBox="0 0 86 64"><rect x="8" y="12" width="70" height="42" rx="6" fill={color} stroke={s} strokeWidth="2.2" /><rect x="14" y="18" width="42" height="30" rx="4" fill="#475569" stroke={s} strokeWidth="2" /><ellipse cx="35" cy="35" rx="12" ry="7" fill="#f59e0b" stroke="#b45309" strokeWidth="1.5" /><circle cx="66" cy="24" r="4" fill="#cbd5e1" stroke={s} strokeWidth="1.5" /><rect x="62" y="32" width="8" height="4" rx="1" fill="#334155" /><rect x="62" y="40" width="8" height="4" rx="1" fill="#334155" /><rect x="14" y="54" width="6" height="4" rx="1" fill={s} /><rect x="66" y="54" width="6" height="4" rx="1" fill={s} /></svg>);
+        case 'kitchen_cab': return (<svg width="88" height="72" viewBox="0 0 88 72"><path d="M22 24 L22 14 L32 14 L32 24 Z" fill="#d97706" stroke={s} strokeWidth="1.5" /><circle cx="27" cy="12" r="8" fill="#4ade80" stroke={s} strokeWidth="1.5" /><rect x="56" y="13" width="12" height="11" rx="2" fill="#fffbeb" stroke={s} strokeWidth="1.5" /><rect x="12" y="24" width="64" height="42" rx="5" fill={color} stroke={s} strokeWidth="2.2" /><rect x="18" y="30" width="22" height="8" rx="1.5" fill="#d6a373" stroke={s} strokeWidth="1.5" /><rect x="18" y="41" width="22" height="8" rx="1.5" fill="#d6a373" stroke={s} strokeWidth="1.5" /><rect x="18" y="52" width="22" height="8" rx="1.5" fill="#d6a373" stroke={s} strokeWidth="1.5" /><rect x="45" y="30" width="25" height="30" rx="2" fill="#d6a373" stroke={s} strokeWidth="1.5" /><line x1="57" y1="30" x2="57" y2="60" stroke={s} strokeWidth="1.5" /></svg>);
+        case 'sink': return (<svg width="88" height="66" viewBox="0 0 88 66"><path d="M40 24 L40 12 Q40 8 46 8 Q51 8 51 15" fill="none" stroke="#94a3b8" strokeWidth="4" strokeLinecap="round" /><circle cx="56" cy="22" r="7" fill="#f0f9ff" stroke="#94a3b8" strokeWidth="1.5" /><circle cx="66" cy="24" r="5.5" fill="#f0f9ff" stroke="#94a3b8" strokeWidth="1.5" /><path d="M12 28 L78 28 L66 56 L22 56 Z" fill={color} stroke={s} strokeWidth="2.2" strokeLinejoin="round" /><ellipse cx="38" cy="40" rx="16" ry="9" fill="#94a3b8" stroke={s} strokeWidth="1.8" /><circle cx="38" cy="41" r="2.5" fill="#334155" /></svg>);
+        case 'dining_table': return (<svg width="92" height="64" viewBox="0 0 92 64"><line x1="24" y1="36" x2="22" y2="56" stroke={s} strokeWidth="4" strokeLinecap="round" /><line x1="68" y1="36" x2="70" y2="56" stroke={s} strokeWidth="4" strokeLinecap="round" /><line x1="36" y1="38" x2="35" y2="52" stroke={s} strokeWidth="3" strokeLinecap="round" /><line x1="56" y1="38" x2="57" y2="52" stroke={s} strokeWidth="3" strokeLinecap="round" /><polygon points="10,34 82,34 72,20 20,20" fill={color} stroke={s} strokeWidth="2.2" strokeLinejoin="round" /><polygon points="28,31 64,31 58,22 34,22" fill="#fef3c7" stroke={s} strokeWidth="1.5" /><ellipse cx="46" cy="22" rx="9" ry="5" fill="#fde68a" stroke={s} strokeWidth="1.6" /></svg>);
+        case 'shelf': return (<svg width="74" height="82" viewBox="0 0 74 82"><rect x="14" y="10" width="46" height="64" rx="4" fill="#cbd5e1" stroke={s} strokeWidth="2" /><line x1="14" y1="32" x2="60" y2="32" stroke={s} strokeWidth="2.5" /><line x1="14" y1="53" x2="60" y2="53" stroke={s} strokeWidth="2.5" /><rect x="20" y="17" width="9" height="14" rx="2" fill="#f59e0b" stroke={s} strokeWidth="1.4" /><rect x="33" y="19" width="9" height="12" rx="2" fill="#fde047" stroke={s} strokeWidth="1.4" /><rect x="46" y="18" width="8" height="13" rx="2" fill="#d97706" stroke={s} strokeWidth="1.4" /><rect x="20" y="40" width="11" height="12" rx="2" fill="#86efac" stroke={s} strokeWidth="1.4" /><rect x="47" y="38" width="7" height="14" rx="2" fill="#a16207" stroke={s} strokeWidth="1.4" /><ellipse cx="27" cy="64" rx="8" ry="5" fill="#bae6fd" stroke={s} strokeWidth="1.5" /><rect x="40" y="59" width="16" height="11" rx="2" fill="#fde68a" stroke={s} strokeWidth="1.5" /></svg>);
+        case 'patio_set': return (<svg width="96" height="66" viewBox="0 0 96 66"><rect x="14" y="24" width="18" height="22" rx="3" fill="#b47b56" stroke={s} strokeWidth="2" /><rect x="64" y="24" width="18" height="22" rx="3" fill="#b47b56" stroke={s} strokeWidth="2" /><ellipse cx="48" cy="36" rx="20" ry="8" fill={color} stroke={s} strokeWidth="2.2" /><line x1="48" y1="44" x2="48" y2="58" stroke={s} strokeWidth="3.5" /><rect x="43" y="16" width="10" height="10" rx="2" fill="#d97706" stroke={s} strokeWidth="1.4" /><circle cx="48" cy="14" r="7" fill="#4ade80" stroke={s} strokeWidth="1.4" /></svg>);
+        case 'swing': return (<svg width="96" height="82" viewBox="0 0 96 82"><line x1="22" y1="14" x2="14" y2="74" stroke={s} strokeWidth="4" strokeLinecap="round" /><line x1="74" y1="14" x2="82" y2="74" stroke={s} strokeWidth="4" strokeLinecap="round" /><path d="M18 22 Q48 4 78 22 L74 30 Q48 16 22 30 Z" fill="#fef3c7" stroke={s} strokeWidth="2" /><line x1="30" y1="26" x2="30" y2="52" stroke={s} strokeWidth="2" /><line x1="66" y1="26" x2="66" y2="52" stroke={s} strokeWidth="2" /><rect x="24" y="50" width="48" height="13" rx="4" fill={color} stroke={s} strokeWidth="2" /><rect x="29" y="45" width="11" height="9" rx="2" fill="#99f6e4" stroke={s} strokeWidth="1.4" /><rect x="56" y="45" width="11" height="9" rx="2" fill="#fed7aa" stroke={s} strokeWidth="1.4" /></svg>);
+        case 'lounger': return (<svg width="98" height="62" viewBox="0 0 98 62"><path d="M18 36 L48 14 L58 20 L30 42 Z" fill={color} stroke={s} strokeWidth="2.2" /><path d="M26 42 L82 32 L84 42 L28 52 Z" fill="#fef3c7" stroke={s} strokeWidth="2.2" /><line x1="34" y1="48" x2="34" y2="58" stroke={s} strokeWidth="3" /><line x1="74" y1="42" x2="74" y2="54" stroke={s} strokeWidth="3" /><circle cx="78" cy="52" r="5" fill="#475569" stroke={s} strokeWidth="1.6" /></svg>);
+        case 'parasol': return (<svg width="88" height="86" viewBox="0 0 88 86"><line x1="44" y1="28" x2="44" y2="76" stroke="#b47b56" strokeWidth="4" /><ellipse cx="44" cy="76" rx="14" ry="5" fill="#94a3b8" stroke={s} strokeWidth="1.8" /><path d="M12 36 Q44 8 76 36 Q60 40 44 34 Q28 40 12 36 Z" fill={color} stroke={s} strokeWidth="2.2" /><path d="M28 35 Q44 14 60 35 Z" fill="#fef3c7" stroke={s} strokeWidth="1.6" /></svg>);
+        case 'fence': return (<svg width="108" height="64" viewBox="0 0 108 64"><rect x="10" y="14" width="12" height="44" rx="3" fill={color} stroke={s} strokeWidth="2" /><circle cx="16" cy="12" r="5" fill={color} stroke={s} strokeWidth="1.8" /><rect x="86" y="14" width="12" height="44" rx="3" fill={color} stroke={s} strokeWidth="2" /><circle cx="92" cy="12" r="5" fill={color} stroke={s} strokeWidth="1.8" /><rect x="20" y="22" width="68" height="6" fill={color} stroke={s} strokeWidth="1.8" /><rect x="20" y="46" width="68" height="6" fill={color} stroke={s} strokeWidth="1.8" />{[28, 40, 52, 64, 76].map(x => <rect key={x} x={x} y="27" width="6" height="20" rx="2" fill="#d4a373" stroke={s} strokeWidth="1.4" />)}</svg>);
         case 'bathtub': return (<svg width="102" height="58" viewBox="0 0 102 58"><ellipse cx="51" cy="51" rx="42" ry="6" fill="rgba(124,92,100,0.14)"/><rect x="8" y="14" width="86" height="36" rx="16" fill={color} stroke="#38bdf8" strokeWidth="2.5"/><rect x="16" y="20" width="70" height="18" rx="9" fill="#bae6fd" opacity="0.8"/><circle cx="32" cy="24" r="4" fill="#fff"/><circle cx="42" cy="22" r="3" fill="#fff"/></svg>);
         case 'toilet': return (<svg width="50" height="66" viewBox="0 0 50 66"><rect x="11" y="6" width="28" height="24" rx="7" fill={color} stroke={s} strokeWidth="2"/><ellipse cx="25" cy="43" rx="16" ry="15" fill={color} stroke={s} strokeWidth="2"/><ellipse cx="25" cy="43" rx="10" ry="8" fill="#e0f2fe"/></svg>);
         case 'plant': return (<svg width="58" height="74" viewBox="0 0 58 74"><ellipse cx="29" cy="67" rx="16" ry="4" fill="rgba(124,92,100,0.16)"/><polygon points="15,44 43,44 39,65 19,65" fill="#d9946c" stroke={s} strokeWidth="1.8"/><circle cx="29" cy="28" r="15" fill={color} stroke="#15803d" strokeWidth="1.5"/><circle cx="19" cy="33" r="10" fill="#86efac" stroke="#15803d" strokeWidth="1.2"/><circle cx="39" cy="33" r="10" fill="#86efac" stroke="#15803d" strokeWidth="1.2"/><circle cx="29" cy="22" r="3.5" fill="#fef08a"/><circle cx="20" cy="30" r="3" fill="#fbcfe8"/><circle cx="38" cy="30" r="3" fill="#fbcfe8"/></svg>);
@@ -476,9 +468,6 @@
     ];
     const SKIN_COLORS = ['#ffe8d6', '#f9d5b8', '#f1c27d', '#e0ac69', '#8d5524'];
     const OUTFIT_COLORS = ['#a78bfa', '#f472b6', '#38bdf8', '#4ade80', '#fbbf24', '#f87171', '#334155', '#fda4af', '#c4b5fd'];
-    const BOTTOM_COLORS = ['#334155', '#1e3a8a', '#f3e8ff', '#fbcfe8', '#78350f', '#0f172a', '#e2e8f0'];
-    const SHOE_COLORS = ['#ffffff', '#1e293b', '#f472b6', '#78350f', '#ef4444', '#6366f1'];
-    const EYE_COLORS = ['#4c1d95', '#2563eb', '#059669', '#b45309', '#be185d', '#1e293b'];
     const STICKERS = ['(≧◡≦) ♡', '✨🌸', '🥺👉👈', '🎉🥳', '☕💖', '👋 Hi!'];
 
     const DEFAULT_AVATAR = {
@@ -487,7 +476,7 @@
       skinColor: '#ffe8d6', eyeColor: '#4c1d95',
       outfitStyle: 'hoodie', outfitColor: '#a78bfa', bottomColor: '#334155',
       shoeStyle: 'sneaker', shoeColor: '#ffffff', sockStyle: 'crew',
-      accessory: 'none', hat: 'none', bag: 'none', extraItem: 'none', pet: 'none',
+      accessory: 'none', hat: 'none', bag: 'none', extraItem: 'none', pet: 'cat',
       expression: 'happy', pose: 'stand',
     };
 
@@ -574,8 +563,7 @@
 
     function PetSprite({ pet = 'none', size = 28 }) {
       if (!pet || pet === 'none') return null;
-      const map = { bear: '🧸', cat: '🐱', dog: '🐶', rabbit: '🐰', fox: '🦊' };
-      return <span className="anim-pet select-none pointer-events-none" style={{ fontSize: size, lineHeight: 1 }}>{map[pet] || '🐾'}</span>;
+      return <span className="anim-pet select-none pointer-events-none" style={{ fontSize: size, lineHeight: 1 }}>{PET_EMOJI_MAP[pet] || '🐾'}</span>;
     }
 
     function ChibiAvatar({ cfg = DEFAULT_AVATAR, size = 100 }) {
@@ -773,6 +761,31 @@
       const [visitTarget, setVisitTarget] = useState(null);
       const furnDragRef = useRef(null);
       const homeStageRef = useRef(null);
+      const [homeStageWidth, setHomeStageWidth] = useState(800);
+
+      // --- STAR COINS & MY PETS (1-4) STATE ---
+      const [starState, setStarState] = useState(() => DEFAULT_STAR_STATE());
+      const [starSubTab, setStarSubTab] = useState('wallet');
+      const [shopFilter, setShopFilter] = useState('ALL');
+      const [pendingBuyItem, setPendingBuyItem] = useState(null);
+      const [rewardPopup, setRewardPopup] = useState(null);
+      const [soundEnabled, setSoundEnabled] = useState(true);
+      const [petAnimState, setPetAnimState] = useState({ act: null, bubble: '', at: 0 });
+      const [adoptType, setAdoptType] = useState('cat');
+      const [adoptName, setAdoptName] = useState('');
+      const txLockRef = useRef(false);
+
+      useEffect(() => {
+        const el = homeStageRef.current;
+        if (!el) return;
+        const update = () => setHomeStageWidth(el.getBoundingClientRect().width || 800);
+        update();
+        const ro = new ResizeObserver(update);
+        ro.observe(el);
+        return () => ro.disconnect();
+      }, [tab, homeRoomId, showFurniture]);
+
+      const homeScale = homeStageWidth / 800;
 
       const [toasts, setToasts] = useState([]);
       const [previewAction, setPreviewAction] = useState(null);
@@ -783,6 +796,351 @@
         const id = Date.now() + Math.random();
         setToasts(p => [{ id, text }, ...p.slice(0, 2)]);
         setTimeout(() => setToasts(p => p.filter(t => t.id !== id)), 3000);
+      };
+
+      const triggerRewardPopup = (amount, sourceLabel, note = 'Your wallet has been updated!') => {
+        setRewardPopup({ id: Date.now(), amount, sourceLabel, note });
+        playStarSound(soundEnabled);
+      };
+      useEffect(() => {
+        if (!rewardPopup) return;
+        const t = setTimeout(() => setRewardPopup(null), 3400);
+        return () => clearTimeout(t);
+      }, [rewardPopup]);
+
+      const normalizeStarState = (raw, uid) => {
+        const today = getVietnamDayKey();
+        const base = DEFAULT_STAR_STATE(today);
+        const rawPets = Array.isArray(raw?.myPets) && raw.myPets.length > 0 ? raw.myPets.slice(0, 4) : base.myPets;
+        const activeId = rawPets.some(p => p.id === raw?.activePetId) ? raw.activePetId : rawPets[0].id;
+        const merged = {
+          ...base,
+          ...(raw || {}),
+          myPets: rawPets,
+          activePetId: activeId,
+          dailyEarned: { ...base.dailyEarned, ...(raw?.dailyEarned || {}) },
+          quests: {
+            chat_friend: { ...base.quests.chat_friend, ...(raw?.quests?.chat_friend || {}) },
+            visit_home: { ...base.quests.visit_home, ...(raw?.quests?.visit_home || {}) },
+            decorate_home: { ...base.quests.decorate_home, ...(raw?.quests?.decorate_home || {}) },
+            play_pet: { ...base.quests.play_pet, ...(raw?.quests?.play_pet || {}) },
+            change_outfit: { ...base.quests.change_outfit, ...(raw?.quests?.change_outfit || {}) },
+          },
+          petCare: {
+            ...base.petCare,
+            ...(raw?.petCare || {}),
+            actionCountsToday: { ...base.petCare.actionCountsToday, ...(raw?.petCare?.actionCountsToday || {}) },
+            lastActionAt: { ...(raw?.petCare?.lastActionAt || {}) },
+          },
+          collection: { ...base.collection, ...(raw?.collection || {}) },
+          transactions: Array.isArray(raw?.transactions) ? raw.transactions.slice(0, 80) : base.transactions,
+          questHistory: Array.isArray(raw?.questHistory) ? raw.questHistory.slice(0, 80) : [],
+          loginCycleDays: Array.isArray(raw?.loginCycleDays) ? raw.loginCycleDays : [],
+          loginClaimedMilestones: Array.isArray(raw?.loginClaimedMilestones) ? raw.loginClaimedMilestones : [],
+        };
+        if (merged.dayKey !== today) {
+          merged.dayKey = today;
+          merged.dailyEarned = { login: 0, quest: 0, pet: 0 };
+          merged.quests = {
+            chat_friend: { progress: 0, target: 1, claimed: false },
+            visit_home: { progress: 0, target: 1, claimed: false },
+            decorate_home: { progress: 0, target: 1, claimed: false },
+            play_pet: { progress: 0, target: 1, claimed: false },
+            change_outfit: { progress: 0, target: 1, claimed: false },
+          };
+          merged.petCare = {
+            ...merged.petCare,
+            actionsDoneToday: [],
+            actionCountsToday: { feed: 0, play: 0, bath: 0, pet: 0, rest: 0 },
+            bonusClaimed: false,
+          };
+        }
+        if (uid) localStorage.setItem(`cbv_star_${uid}`, JSON.stringify(merged));
+        return merged;
+      };
+
+      const loadStarForUser = (uid, remoteData) => {
+        let localObj = null;
+        try { const r = localStorage.getItem(`cbv_star_${uid}`); if (r) localObj = JSON.parse(r); } catch {}
+        const chosen = remoteData && (remoteData.balance !== undefined || remoteData.transactions) ? remoteData : localObj;
+        const st = normalizeStarState(chosen, uid);
+        setStarState(st);
+        return st;
+      };
+
+      const persistStarState = async (next, uidOverride) => {
+        const uid = uidOverride || me?.id;
+        if (!uid) return;
+        localStorage.setItem(`cbv_star_${uid}`, JSON.stringify(next));
+        if (sb && me?.auth_user_id) {
+          await sb.from('profiles').update({ star_wallet: next, updated_at: new Date().toISOString() }).eq('auth_user_id', me.auth_user_id);
+        }
+      };
+
+      const runSafeStarTx = async (mutator) => {
+        if (!me || txLockRef.current) return null;
+        txLockRef.current = true;
+        try {
+          const current = normalizeStarState(starState, me.id);
+          const res = mutator(current);
+          if (!res || !res.ok) {
+            if (res?.message) pushToast(res.message);
+            return null;
+          }
+          const next = normalizeStarState(res.next, me.id);
+          setStarState(next);
+          await persistStarState(next, me.id);
+          return res;
+        } finally {
+          txLockRef.current = false;
+        }
+      };
+
+      // --- MY PETS (1-4 con, chọn 1 con đi theo ở SPACE) ---
+      const activePetObj = useMemo(() => {
+        const list = starState.myPets || [];
+        return list.find(p => p.id === starState.activePetId) || list[0] || { id: 'fallback', type: 'cat', name: 'Miu' };
+      }, [starState.myPets, starState.activePetId]);
+
+      const selectFollowPet = async (pet) => {
+        if (!me || !pet) return;
+        const next = normalizeStarState({ ...starState, activePetId: pet.id }, me.id);
+        setStarState(next);
+        await persistStarState(next, me.id);
+        await saveMyProfile({ avatar: { ...(me.avatar || DEFAULT_AVATAR), pet: pet.type } });
+        pushToast(`Đã chọn ${pet.name} (${PET_LABEL_MAP[pet.type] || pet.type}) đi theo ở SPACE!`);
+      };
+
+      const adoptNewPet = async (e) => {
+        e.preventDefault();
+        if (!me) return;
+        if ((starState.myPets || []).length >= 4) {
+          pushToast('Bạn chỉ được nuôi tối đa 4 thú cưng!');
+          return;
+        }
+        const ownedTypes = (starState.collection?.pet || []).filter(k => k !== 'none');
+        if (!ownedTypes.includes(adoptType)) {
+          pushToast(`Hãy mua ${PET_LABEL_MAP[adoptType]} trong PET SHOP trước nhé!`);
+          return;
+        }
+        const cleanName = (adoptName || PET_LABEL_MAP[adoptType] || 'Pet').trim().slice(0, 14);
+        const newPet = { id: 'pet_' + Date.now(), type: adoptType, name: cleanName, hunger: 80, mood: 90 };
+        const next = normalizeStarState({ ...starState, myPets: [...(starState.myPets || []), newPet] }, me.id);
+        setStarState(next);
+        await persistStarState(next, me.id);
+        setAdoptName('');
+        pushToast(`Đã nhận nuôi ${cleanName}! (${next.myPets.length}/4)`);
+      };
+
+      const releasePet = async (petId) => {
+        if (!me) return;
+        const list = starState.myPets || [];
+        if (list.length <= 1) {
+          pushToast('Bạn cần giữ lại ít nhất 1 thú cưng!');
+          return;
+        }
+        const nextList = list.filter(p => p.id !== petId);
+        const nextActive = nextList.some(p => p.id === starState.activePetId) ? starState.activePetId : nextList[0].id;
+        const next = normalizeStarState({ ...starState, myPets: nextList, activePetId: nextActive }, me.id);
+        setStarState(next);
+        await persistStarState(next, me.id);
+        const activeObj = nextList.find(p => p.id === nextActive);
+        if (activeObj) await saveMyProfile({ avatar: { ...(me.avatar || DEFAULT_AVATAR), pet: activeObj.type } });
+        pushToast(`Đã thả thú cưng (còn ${nextList.length}/4).`);
+      };
+
+      const claimDailyLoginReward = async () => {
+        await runSafeStarTx((cur) => {
+          const today = getVietnamDayKey();
+          let days = [...cur.loginCycleDays];
+          let milestones = [...cur.loginClaimedMilestones];
+          if (days.length >= 7 && milestones.includes(7)) {
+            days = [];
+            milestones = [];
+          }
+          if (days.includes(today)) {
+            return { ok: false, message: 'Hôm nay bạn đã nhận DAILY LOGIN rồi!' };
+          }
+          days.push(today);
+          const count = days.length;
+          let totalGain = 10;
+          const reasons = ['Daily Login (+10)'];
+          if (count >= 3 && !milestones.includes(3)) {
+            totalGain += 20;
+            milestones.push(3);
+            reasons.push('Mốc 3 ngày (+20)');
+          }
+          if (count >= 7 && !milestones.includes(7)) {
+            totalGain += 50;
+            milestones.push(7);
+            reasons.push('Mốc 7 ngày (+50)');
+          }
+          const tx = {
+            id: 'tx_' + Date.now(),
+            category: 'DAILY_LOGIN',
+            amount: totalGain,
+            reason: reasons.join(' · '),
+            at: new Date().toISOString(),
+          };
+          const next = {
+            ...cur,
+            balance: cur.balance + totalGain,
+            totalEarned: cur.totalEarned + totalGain,
+            dailyEarned: { ...cur.dailyEarned, login: (cur.dailyEarned.login || 0) + totalGain },
+            loginCycleDays: days,
+            loginClaimedMilestones: milestones,
+            transactions: [tx, ...cur.transactions].slice(0, 80),
+          };
+          triggerRewardPopup(totalGain, 'DAILY LOGIN', reasons.join(' · '));
+          return { ok: true, next };
+        });
+      };
+
+      const bumpQuestProgress = async (questId, delta = 1) => {
+        if (!me) return;
+        const def = QUEST_DEFS.find(q => q.id === questId);
+        if (!def) return;
+        const current = normalizeStarState(starState, me.id);
+        const q = current.quests[questId];
+        if (!q || q.claimed || q.progress >= q.target) return;
+        const nextProg = Math.min(q.target, q.progress + delta);
+        const next = {
+          ...current,
+          quests: { ...current.quests, [questId]: { ...q, progress: nextProg } },
+        };
+        setStarState(next);
+        await persistStarState(next, me.id);
+        if (nextProg >= q.target) pushToast(`Hoàn thành ${def.code}! Vào DAILY QUEST để CLAIM REWARD`);
+      };
+
+      const claimQuestReward = async (questId) => {
+        const def = QUEST_DEFS.find(q => q.id === questId);
+        if (!def) return;
+        await runSafeStarTx((cur) => {
+          const q = cur.quests[questId];
+          if (!q || q.claimed) return { ok: false, message: 'Nhiệm vụ này đã nhận thưởng.' };
+          if (q.progress < q.target) return { ok: false, message: 'Chưa hoàn thành nhiệm vụ.' };
+          const rem = Math.max(0, DAILY_QUEST_LIMIT - (cur.dailyEarned.quest || 0));
+          if (rem <= 0) return { ok: false, message: `Đã đạt giới hạn ${DAILY_QUEST_LIMIT} xu/ngày từ DAILY QUEST.` };
+          const gain = Math.min(def.reward, rem);
+          const nowIso = new Date().toISOString();
+          const next = {
+            ...cur,
+            balance: cur.balance + gain,
+            totalEarned: cur.totalEarned + gain,
+            dailyEarned: { ...cur.dailyEarned, quest: (cur.dailyEarned.quest || 0) + gain },
+            quests: { ...cur.quests, [questId]: { ...q, claimed: true } },
+            questHistory: [{ dayKey: cur.dayKey, questId, title: def.title, reward: gain, at: nowIso }, ...cur.questHistory].slice(0, 80),
+            transactions: [{ id: 'tx_' + Date.now(), category: 'DAILY_QUEST', amount: gain, reason: `${def.code} · ${def.title}`, at: nowIso }, ...cur.transactions].slice(0, 80),
+          };
+          triggerRewardPopup(gain, 'DAILY QUEST', `${def.code} · ${def.title}`);
+          return { ok: true, next };
+        });
+      };
+
+      const performPetCare = async (actDef) => {
+        if (!me) return;
+        const now = Date.now();
+        const lastAt = starState.petCare.lastActionAt?.[actDef.id] || 0;
+        if (now - lastAt < actDef.cooldownMs) {
+          const left = Math.ceil((actDef.cooldownMs - (now - lastAt)) / 1000);
+          pushToast(`Chờ ${left}s để tránh spam ${actDef.label}`);
+          return;
+        }
+        const bubbleMap = { feed: 'Ngon quá! 🍖', play: 'Vui quá đi! 🎾', bath: 'Sạch thơm rồi~ 🛁', pet: 'Meow~ thích quá 🤚', rest: 'zZz... 💤' };
+        setPetAnimState({ act: actDef.id, bubble: bubbleMap[actDef.id] || '💖', at: now });
+        await runSafeStarTx((cur) => {
+          const cnt = cur.petCare.actionCountsToday?.[actDef.id] || 0;
+          const remDay = Math.max(0, DAILY_PET_LIMIT - (cur.dailyEarned.pet || 0));
+          const canReward = cnt < actDef.maxPerDay && remDay > 0;
+          const gain = canReward ? Math.min(actDef.reward, remDay) : 0;
+          const actionsDone = cur.petCare.actionsDoneToday.includes(actDef.id) ? cur.petCare.actionsDoneToday : [...cur.petCare.actionsDoneToday, actDef.id];
+          const nowIso = new Date().toISOString();
+          const next = {
+            ...cur,
+            balance: cur.balance + gain,
+            totalEarned: cur.totalEarned + gain,
+            dailyEarned: { ...cur.dailyEarned, pet: (cur.dailyEarned.pet || 0) + gain },
+            petCare: {
+              ...cur.petCare,
+              actionsDoneToday: actionsDone,
+              actionCountsToday: { ...cur.petCare.actionCountsToday, [actDef.id]: cnt + 1 },
+              lastActionAt: { ...cur.petCare.lastActionAt, [actDef.id]: now },
+              history: [{ action: actDef.label, reward: gain, at: nowIso }, ...cur.petCare.history].slice(0, 40),
+            },
+            transactions: gain > 0 ? [{ id: 'tx_' + Date.now(), category: 'PET_CARE', amount: gain, reason: `Pet Care (${activePetObj.name}) · ${actDef.label}`, at: nowIso }, ...cur.transactions].slice(0, 80) : cur.transactions,
+          };
+          if (gain > 0) triggerRewardPopup(gain, 'PET CARE', `${activePetObj.name} · ${actDef.label}`);
+          else pushToast(`Đã thực hiện ${actDef.label} (đã đạt giới hạn xu cho thao tác này hôm nay)`);
+          return { ok: true, next };
+        });
+        await bumpQuestProgress('play_pet', 1);
+      };
+
+      const claimPetBonus = async () => {
+        const done = starState.petCare.actionsDoneToday || [];
+        const hasCore = done.includes('feed') && done.includes('play') && done.includes('pet');
+        if (!hasCore || done.length < 3) {
+          pushToast('Cần hoàn thành FEED, PLAY, PET (ít nhất 3 hoạt động khác nhau)');
+          return;
+        }
+        await runSafeStarTx((cur) => {
+          if (cur.petCare.bonusClaimed) return { ok: false, message: 'Đã nhận PET CARE DAILY BONUS hôm nay.' };
+          const gain = 15;
+          const nowIso = new Date().toISOString();
+          const next = {
+            ...cur,
+            balance: cur.balance + gain,
+            totalEarned: cur.totalEarned + gain,
+            dailyEarned: { ...cur.dailyEarned, pet: (cur.dailyEarned.pet || 0) + gain },
+            petCare: { ...cur.petCare, bonusClaimed: true },
+            transactions: [{ id: 'tx_' + Date.now(), category: 'ACHIEVEMENT', amount: gain, reason: 'PET CARE DAILY BONUS (3+ hoạt động)', at: nowIso }, ...cur.transactions].slice(0, 80),
+          };
+          triggerRewardPopup(gain, 'PET CARE BONUS', 'Hoàn thành 3+ hoạt động chăm sóc!');
+          return { ok: true, next };
+        });
+      };
+
+      const executeBuyItem = async (item) => {
+        if (!item) return;
+        const res = await runSafeStarTx((cur) => {
+          const list = cur.collection[item.category] || [];
+          if (list.includes(item.key)) return { ok: false, message: 'Bạn đã sở hữu vật phẩm này trong COLLECTION.' };
+          if (cur.balance < item.price) {
+            const lack = item.price - cur.balance;
+            return { ok: false, message: `Không đủ STAR COINS! Còn thiếu ${lack} xu.` };
+          }
+          const nowIso = new Date().toISOString();
+          const next = {
+            ...cur,
+            balance: cur.balance - item.price,
+            totalSpent: cur.totalSpent + item.price,
+            collection: { ...cur.collection, [item.category]: [...list, item.key] },
+            transactions: [{ id: 'tx_' + Date.now(), category: 'SHOP', amount: -item.price, reason: `${item.shop} · ${item.name}`, at: nowIso }, ...cur.transactions].slice(0, 80),
+          };
+          return { ok: true, next };
+        });
+        setPendingBuyItem(null);
+        if (res?.ok) {
+          pushToast(`Đã mua ${item.name} (-${item.price} STAR COINS) & thêm vào COLLECTION!`);
+          if (item.category === 'furniture') {
+            setHomeData(prev => ({
+              ...prev,
+              living: [...(prev.living || []), { id: 'f_shop_' + Date.now(), type: item.key, label: item.name, color: '#f9a8d4', x: 50, y: 65, scale: 1, rotate: 0 }],
+            }));
+          }
+        }
+      };
+
+      const equipCollectionItem = async (category, key) => {
+        if (!me) return;
+        if (category === 'hair') await saveMyProfile({ avatar: { ...me.avatar, hairStyle: key } });
+        else if (category === 'outfit') await saveMyProfile({ avatar: { ...me.avatar, outfitStyle: key } });
+        else if (category === 'accessory') await saveMyProfile({ avatar: { ...me.avatar, accessory: key } });
+        else if (category === 'shoe') await saveMyProfile({ avatar: { ...me.avatar, shoeStyle: key } });
+        else if (category === 'pet') await saveMyProfile({ avatar: { ...me.avatar, pet: key } });
+        else if (category === 'sticker') { await sendMessage(key); return; }
+        pushToast(`Đã áp dụng ${key} cho nhân vật!`);
       };
 
       const pushMsgNotice = (msg) => {
@@ -856,6 +1214,7 @@
               setEditIdInput(data.id);
               const h = data.home_data && typeof data.home_data === 'object' ? { ...EMPTY_HOME, ...data.home_data } : loadLocalHome(data.id);
               setHomeData(h);
+              loadStarForUser(data.id, data.star_wallet);
             }
           }
           fetchAllProfiles();
@@ -872,7 +1231,10 @@
           })
           .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, (payload) => {
             fetchAllProfiles();
-            if (payload.new && me && payload.new.auth_user_id === me.auth_user_id) setMe(payload.new);
+            if (payload.new && me && payload.new.auth_user_id === me.auth_user_id) {
+              setMe(payload.new);
+              if (payload.new.star_wallet && !txLockRef.current) loadStarForUser(payload.new.id, payload.new.star_wallet);
+            }
           })
           .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, (payload) => {
             const msg = payload.new;
@@ -918,18 +1280,18 @@
           const existing = profiles.find(p => p.id === id || p.email === email);
           if (authForm.mode === 'login') {
             if (!existing) { setAuthError('Chế độ Demo: hãy đăng ký hoặc bấm Vào nhanh.'); return; }
-            setMe(existing); setEditIdInput(existing.id); setHomeData(loadLocalHome(existing.id)); return;
+            setMe(existing); setEditIdInput(existing.id); setHomeData(loadLocalHome(existing.id)); loadStarForUser(existing.id, existing.star_wallet); return;
           }
           const created = { id, email, name: authForm.name.trim() || id, bio: 'Demo user', follows: ['mochi.cute'], room_id: 'cafe', x: 45, y: 65, bubble: 'Xin chào!', home_data: EMPTY_HOME, avatar: { ...DEFAULT_AVATAR, gender: authForm.gender } };
           setProfiles(p => [...p.filter(x => x.id !== id), created]);
-          setMe(created); setEditIdInput(created.id); setHomeData(EMPTY_HOME);
+          setMe(created); setEditIdInput(created.id); setHomeData(EMPTY_HOME); loadStarForUser(created.id, null);
           return;
         }
         if (authForm.mode === 'login') {
           const { data, error } = await sb.auth.signInWithPassword({ email, password });
           if (error) { setAuthError(error.message); return; }
           const { data: prof } = await sb.from('profiles').select('*').eq('auth_user_id', data.user.id).maybeSingle();
-          if (prof) { setMe(prof); setEditIdInput(prof.id); setHomeData(prof.home_data ? { ...EMPTY_HOME, ...prof.home_data } : loadLocalHome(prof.id)); }
+          if (prof) { setMe(prof); setEditIdInput(prof.id); setHomeData(prof.home_data ? { ...EMPTY_HOME, ...prof.home_data } : loadLocalHome(prof.id)); loadStarForUser(prof.id, prof.star_wallet); }
           fetchAllProfiles();
           return;
         }
@@ -943,15 +1305,25 @@
         const newProf = { id: customId, auth_user_id: data.user.id, email, name: authForm.name.trim() || customId, bio: 'Thành viên ChibiVerse', follows: [], room_id: 'cafe', x: 45, y: 65, bubble: 'Mới tham gia!', home_data: EMPTY_HOME, avatar: { ...DEFAULT_AVATAR, gender: authForm.gender } };
         const { error: insErr } = await sb.from('profiles').insert(newProf);
         if (insErr) { setAuthError(insErr.message); return; }
-        setMe(newProf); setEditIdInput(newProf.id); setHomeData(EMPTY_HOME);
+        setMe(newProf); setEditIdInput(newProf.id); setHomeData(EMPTY_HOME); loadStarForUser(newProf.id, null);
         fetchAllProfiles();
       };
 
       const saveMyProfile = async (patch) => {
         if (!me) return;
+        const prevAvatar = me.avatar || DEFAULT_AVATAR;
         const next = { ...me, ...patch, updated_at: new Date().toISOString() };
         setMe(next);
         setProfiles(p => p.map(u => u.id === me.id ? next : u));
+        if (patch.avatar && (
+          patch.avatar.outfitStyle !== prevAvatar.outfitStyle ||
+          patch.avatar.outfitColor !== prevAvatar.outfitColor ||
+          patch.avatar.hairStyle !== prevAvatar.hairStyle ||
+          patch.avatar.shoeStyle !== prevAvatar.shoeStyle ||
+          patch.avatar.accessory !== prevAvatar.accessory
+        )) {
+          bumpQuestProgress('change_outfit', 1);
+        }
         if (sb) {
           await sb.from('profiles').update({
             name: next.name, bio: next.bio, follows: next.follows,
@@ -996,9 +1368,12 @@
         setProfiles(p => p.map(u => u.id === me.id ? { ...u, home_data: homeData } : u));
         if (sb) {
           const { error } = await sb.from('profiles').update({ home_data: homeData, updated_at: new Date().toISOString() }).eq('auth_user_id', me.auth_user_id);
-          if (error) { pushToast('Đã lưu trên máy (thêm cột home_data JSONB trên Supabase để đồng bộ cloud)'); return; }
+          if (error) { pushToast('Đã lưu trên máy (thêm cột home_data JSONB trên Supabase để đồng bộ cloud)'); }
+          else { pushToast('Đã lưu thiết kế nhà của bạn!'); }
+        } else {
+          pushToast('Đã lưu thiết kế nhà của bạn!');
         }
-        pushToast('Đã lưu thiết kế nhà của bạn!');
+        await bumpQuestProgress('decorate_home', 1);
       };
 
       const handleRenameId = async (e) => {
@@ -1047,6 +1422,7 @@
         const row = { id: Date.now(), chat_key: key, sender_id: me.id, sender_name: me.name, text, created_at: new Date().toISOString() };
         setDraftMsg('');
         if (activeChat.type === 'room') await saveMyProfile({ bubble: text, room_id: roomId });
+        if (activeChat.type === 'dm' || activeChat.type === 'group') await bumpQuestProgress('chat_friend', 1);
         if (!sb) {
           const map = JSON.parse(localStorage.getItem('cbv_demo_msgs') || '{}');
           const nextList = [...(map[key] || []), row];
@@ -1118,7 +1494,7 @@
       }, [others, searchQuery, followFilter, me]);
 
       const openUserProfile = (u) => { setViewingProfile(u); setTab('user_profile'); };
-      const openVisitHome = (u) => { setVisitTarget(u); setHomeRoomId('living'); setSelectedItemId(null); setShowFurniture(false); setTab('home'); };
+      const openVisitHome = (u) => { setVisitTarget(u); setHomeRoomId('living'); setSelectedItemId(null); setShowFurniture(false); setTab('home'); bumpQuestProgress('visit_home', 1); };
 
       if (!me) {
         return (
@@ -1146,7 +1522,7 @@
                 <button type="submit" className="w-full py-3 rounded-2xl bg-purple-500 hover:bg-purple-600 text-white font-bold shadow">{authForm.mode === 'login' ? 'Đăng nhập' : 'Đăng ký & tạo @ID'}</button>
               </form>
               {!HAS_SUPABASE && (
-                <button onClick={() => { setMe(SEED_PROFILES[0]); setEditIdInput(SEED_PROFILES[0].id); setHomeData(loadLocalHome(SEED_PROFILES[0].id)); }} className="w-full mt-3 py-2.5 rounded-2xl bg-pink-100 text-pink-700 font-bold text-sm">Vào nhanh Demo @mochi.cute</button>
+                <button onClick={() => { setMe(SEED_PROFILES[0]); setEditIdInput(SEED_PROFILES[0].id); setHomeData(loadLocalHome(SEED_PROFILES[0].id)); loadStarForUser(SEED_PROFILES[0].id, SEED_PROFILES[0].star_wallet); }} className="w-full mt-3 py-2.5 rounded-2xl bg-pink-100 text-pink-700 font-bold text-sm">Vào nhanh Demo @mochi.cute</button>
               )}
               <p className="mt-4 text-xs text-slate-500 cursor-pointer hover:underline" onClick={() => { setAuthError(''); setAuthForm(f => ({ ...f, mode: f.mode === 'login' ? 'register' : 'login' })); }}>
                 {authForm.mode === 'login' ? 'Chưa có tài khoản? Đăng ký' : 'Đã có tài khoản? Đăng nhập'}
@@ -1158,37 +1534,66 @@
 
       const currentRoom = ROOMS.find(r => r.id === roomId) || ROOMS[0];
       const av = { ...DEFAULT_AVATAR, ...(me.avatar || {}) };
+      const followPetType = activePetObj?.type || av.pet || 'cat';
       const isVisiting = Boolean(visitTarget);
       const activeHomeObj = isVisiting ? (visitTarget.home_data ? { ...EMPTY_HOME, ...visitTarget.home_data } : loadLocalHome(visitTarget.id)) : homeData;
       const currentHomeRoom = HOME_ROOMS.find(r => r.id === homeRoomId) || HOME_ROOMS[0];
       const roomFurnItems = activeHomeObj[homeRoomId] || [];
       const selectedItem = roomFurnItems.find(it => it.id === selectedItemId);
 
+      const todayKey = getVietnamDayKey();
+      const loginDaysCount = starState.loginCycleDays?.length || 0;
+      const alreadyClaimedTodayLogin = (starState.loginCycleDays || []).includes(todayKey);
+      const dailyEarnedTotal = (starState.dailyEarned?.login || 0) + (starState.dailyEarned?.quest || 0) + (starState.dailyEarned?.pet || 0);
+      const questsCompletedCount = QUEST_DEFS.filter(q => starState.quests[q.id]?.progress >= starState.quests[q.id]?.target).length;
+      const petActionsDone = starState.petCare?.actionsDoneToday || [];
+      const canClaimPetBonus = !starState.petCare?.bonusClaimed && petActionsDone.includes('feed') && petActionsDone.includes('play') && petActionsDone.includes('pet') && petActionsDone.length >= 3;
+
       return (
         <div className="min-h-[100dvh] flex flex-col bg-gradient-to-br from-purple-50 via-pink-50 to-indigo-50 safe-pb md:pb-0"
           onPointerMove={handlePointerMove} onPointerUp={handlePointerUp}>
 
-          <header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-purple-100 px-3 sm:px-5 py-2.5 flex items-center gap-2 sm:gap-4">
+          <header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-purple-100 px-2.5 sm:px-5 py-2 flex items-center gap-1.5 sm:gap-4">
             <div className="flex items-center gap-2 shrink-0">
-              <span className="w-9 h-9 rounded-full bg-purple-200 flex items-center justify-center text-base">🎀</span>
+              <span className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-purple-200 flex items-center justify-center text-sm sm:text-base">🎀</span>
               <div className="hidden sm:block leading-tight">
                 <div className="font-extrabold text-purple-700 text-sm">ChibiVerse</div>
                 <div className="text-[11px] text-purple-500 font-bold">@{me.id}</div>
               </div>
             </div>
-            <div className="flex-1 max-w-md flex items-center bg-purple-50 border border-purple-100 rounded-full px-3.5 py-2">
-              <span className="text-sm mr-1.5">🔎</span>
-              <input value={searchQuery} onChange={e => { setSearchQuery(e.target.value); if (e.target.value) setTab('friends'); }} placeholder="Tìm @id hoặc tên..." className="bg-transparent w-full text-sm focus:outline-none" />
-              {searchQuery && <button onClick={() => setSearchQuery('')} className="text-sm text-slate-400 px-1">✕</button>}
+            <div className="flex-1 min-w-0 max-w-md flex items-center bg-purple-50 border border-purple-100 rounded-full px-3 py-1.5 sm:py-2">
+              <span className="text-xs sm:text-sm mr-1">🔎</span>
+              <input value={searchQuery} onChange={e => { setSearchQuery(e.target.value); if (e.target.value) setTab('friends'); }} placeholder="Tìm @id..." className="bg-transparent w-full min-w-0 text-xs sm:text-sm focus:outline-none" />
+              {searchQuery && <button onClick={() => setSearchQuery('')} className="text-xs text-slate-400 px-1">✕</button>}
             </div>
-            <button onClick={() => setChatDrawerOpen(o => !o)} className="relative px-3.5 py-2 rounded-full bg-purple-500 text-white text-xs font-bold shrink-0">
+            <button
+              type="button"
+              onClick={() => { setTab('starcoins'); setStarSubTab('wallet'); }}
+              className="flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-amber-50 border border-amber-200 text-amber-700 text-[11px] sm:text-xs font-extrabold shrink-0 hover:bg-amber-100"
+            >
+              <span>⭐</span><span>{starState.balance}</span>
+            </button>
+            <button onClick={() => setChatDrawerOpen(o => !o)} className="relative px-3 py-1.5 sm:py-2 rounded-full bg-purple-500 text-white text-xs font-bold shrink-0">
               💬
               {unreadCount > 0 && <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-extrabold flex items-center justify-center">{unreadCount > 9 ? '9+' : unreadCount}</span>}
             </button>
           </header>
 
+          {rewardPopup && (
+            <div className="fixed top-20 left-1/2 -translate-x-1/2 z-[60] anim-pop w-[90vw] max-w-xs pointer-events-auto">
+              <div className="relative overflow-hidden pastel-card p-4 border-2 border-amber-300 bg-gradient-to-br from-amber-50 via-white to-pink-50 text-center shadow-2xl">
+                <span className="anim-coin-fly absolute left-6 top-3 text-xl pointer-events-none">🪙</span>
+                <span className="anim-coin-fly absolute right-7 top-4 text-lg pointer-events-none" style={{ animationDelay: '0.18s' }}>✨</span>
+                <button type="button" onClick={() => setRewardPopup(null)} className="absolute top-2 right-2.5 text-xs font-extrabold text-slate-400 hover:text-slate-700">✕</button>
+                <div className="text-[11px] font-extrabold uppercase tracking-wider text-amber-600">STAR REWARD! · {rewardPopup.sourceLabel}</div>
+                <div className="text-2xl font-extrabold text-purple-700 my-1">+{rewardPopup.amount} STAR COINS</div>
+                <div className="text-xs text-slate-600 font-semibold">{rewardPopup.note}</div>
+              </div>
+            </div>
+          )}
+
           {(msgNotices.length > 0 || toasts.length > 0) && (
-            <div className="fixed top-16 inset-x-4 sm:left-auto sm:right-4 z-50 space-y-2 pointer-events-none sm:w-80">
+            <div className="fixed top-16 inset-x-3 sm:left-auto sm:right-4 z-50 space-y-2 pointer-events-none sm:w-80">
               {msgNotices.map(n => (
                 <div key={n.id} className="anim-notice pastel-card p-2.5 flex items-center gap-2.5 border-purple-200 pointer-events-auto">
                   <div className="w-10 h-10 rounded-full bg-purple-50 overflow-hidden flex items-center justify-center shrink-0"><ChibiAvatar cfg={n.avatar} size={36} /></div>
@@ -1207,6 +1612,7 @@
               {[
                 { id: 'studio', label: 'Creator & Space', icon: '✨' },
                 { id: 'home', label: 'MAKE YOUR HOME', icon: '🏠' },
+                { id: 'starcoins', label: 'STAR COINS', icon: '⭐' },
                 { id: 'friends', label: 'Tìm ID & Follow', icon: '🔎' },
                 { id: 'messages', label: 'Nhóm chat', icon: '💌' },
                 { id: 'profile', label: 'Hồ sơ & Đổi ID', icon: '👤' },
@@ -1218,14 +1624,289 @@
               ))}
             </aside>
 
-            <main className="flex-1 p-3 sm:p-4 min-w-0">
-              {tab === 'studio' && (
+            <main className="flex-1 p-2.5 sm:p-4 min-w-0">
+              {tab === 'starcoins' && (
                 <div className="space-y-3">
+                  <div className="pastel-card p-3 flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex gap-1.5 overflow-x-auto no-scrollbar w-full sm:w-auto">
+                      {[
+                        ['wallet', '💰 WALLET'],
+                        ['daily', '🎁 DAILY'],
+                        ['quests', '📋 QUEST'],
+                        ['pet', '🐾 PET CARE'],
+                        ['shop', '🛍️ SHOP'],
+                        ['collection', '🎒 KHO ĐỒ'],
+                      ].map(([k, l]) => (
+                        <button key={k} type="button" onClick={() => setStarSubTab(k)}
+                          className={`px-3 py-2 rounded-2xl text-xs font-extrabold shrink-0 ${starSubTab === k ? 'bg-purple-500 text-white shadow' : 'bg-purple-50 text-purple-700'}`}>
+                          {l}
+                        </button>
+                      ))}
+                    </div>
+                    <button type="button" onClick={() => setSoundEnabled(s => !s)} className="px-3 py-1.5 rounded-xl bg-pink-50 text-pink-700 text-xs font-bold">
+                      {soundEnabled ? '🔊 Âm thanh: Bật' : '🔇 Tắt âm'}
+                    </button>
+                  </div>
+
+                  {/* DAILY SUMMARY */}
+                  <div className="pastel-card p-3.5 sm:p-4 space-y-2.5">
+                    <div className="flex items-center justify-between flex-wrap gap-1.5">
+                      <h3 className="font-extrabold text-purple-700 text-xs sm:text-sm">📊 DAILY SUMMARY · GMT+7 ({todayKey})</h3>
+                      <span className="text-[11px] sm:text-xs font-extrabold text-amber-600">Hôm nay: +{dailyEarnedTotal} ⭐ · Quest: {questsCompletedCount}/{QUEST_DEFS.length}</span>
+                    </div>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+                      <div className="p-2.5 rounded-2xl bg-purple-50"><div className="text-slate-500 font-bold text-[11px]">Daily Login</div><div className="text-base font-extrabold text-purple-700">+{starState.dailyEarned?.login || 0} ⭐</div></div>
+                      <div className="p-2.5 rounded-2xl bg-pink-50"><div className="text-slate-500 font-bold text-[11px]">Daily Quest</div><div className="text-base font-extrabold text-pink-600">+{starState.dailyEarned?.quest || 0}/{DAILY_QUEST_LIMIT} ⭐</div></div>
+                      <div className="p-2.5 rounded-2xl bg-sky-50"><div className="text-slate-500 font-bold text-[11px]">Pet Care</div><div className="text-base font-extrabold text-sky-700">+{starState.dailyEarned?.pet || 0}/{DAILY_PET_LIMIT} ⭐</div></div>
+                      <div className="p-2.5 rounded-2xl bg-amber-50"><div className="text-slate-500 font-bold text-[11px]">Còn lại</div><div className="text-base font-extrabold text-amber-700">{QUEST_DEFS.length - questsCompletedCount} nhiệm vụ</div></div>
+                    </div>
+                    <div className="w-full h-2.5 rounded-full bg-purple-100 overflow-hidden">
+                      <div className="h-full bg-gradient-to-r from-purple-500 to-pink-500 transition-all" style={{ width: `${Math.min(100, Math.round((questsCompletedCount / QUEST_DEFS.length) * 100))}%` }} />
+                    </div>
+                  </div>
+
+                  {starSubTab === 'wallet' && (
+                    <div className="pastel-card p-3.5 sm:p-4 space-y-4">
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                        <div className="p-4 rounded-2xl bg-gradient-to-br from-purple-500 to-pink-500 text-white">
+                          <div className="text-xs opacity-90 font-bold">Số dư hiện tại</div>
+                          <div className="text-3xl font-extrabold mt-1">⭐ {starState.balance}</div>
+                        </div>
+                        <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-100">
+                          <div className="text-xs text-emerald-700 font-bold">Tổng xu đã kiếm</div>
+                          <div className="text-2xl font-extrabold text-emerald-600 mt-1">+{starState.totalEarned}</div>
+                        </div>
+                        <div className="p-4 rounded-2xl bg-rose-50 border border-rose-100">
+                          <div className="text-xs text-rose-700 font-bold">Tổng xu đã dùng</div>
+                          <div className="text-2xl font-extrabold text-rose-600 mt-1">-{starState.totalSpent}</div>
+                        </div>
+                      </div>
+                      <div className="space-y-2">
+                        <h4 className="font-extrabold text-purple-700 text-sm">Lịch sử giao dịch</h4>
+                        <div className="max-h-72 overflow-y-auto space-y-1.5 pr-1">
+                          {(starState.transactions || []).map(tx => (
+                            <div key={tx.id} className="p-3 rounded-2xl bg-purple-50/70 border border-purple-100 flex items-center justify-between gap-2 text-xs">
+                              <div className="min-w-0">
+                                <span className="px-2 py-0.5 rounded-full bg-white text-purple-700 font-extrabold mr-2">{TX_LABELS[tx.category] || tx.category}</span>
+                                <span className="font-bold text-slate-700">{tx.reason}</span>
+                                <div className="text-[10px] text-slate-400 mt-0.5">{formatVnTime(tx.at)}</div>
+                              </div>
+                              <div className={`font-extrabold text-sm shrink-0 ${tx.amount >= 0 ? 'text-emerald-600' : 'text-rose-500'}`}>
+                                {tx.amount >= 0 ? `+${tx.amount}` : tx.amount} ⭐
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {starSubTab === 'daily' && (
+                    <div className="pastel-card p-3.5 sm:p-4 space-y-3">
+                      <div className="flex items-center justify-between flex-wrap gap-2">
+                        <div>
+                          <h3 className="font-extrabold text-purple-700 text-base">🎁 DAILY REWARDS</h3>
+                          <p className="text-xs text-slate-500 font-semibold">+10/ngày · Mốc 3 ngày +20 · Mốc 7 ngày +50</p>
+                        </div>
+                        <button type="button" disabled={alreadyClaimedTodayLogin} onClick={claimDailyLoginReward}
+                          className="px-4 py-2.5 rounded-2xl bg-purple-500 text-white text-xs font-extrabold shadow disabled:opacity-40">
+                          {alreadyClaimedTodayLogin ? 'CLAIMED HÔM NAY' : 'CLAIM'}
+                        </button>
+                      </div>
+                      <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-2">
+                        {[1, 2, 3, 4, 5, 6, 7].map(dayNum => {
+                          const isClaimed = loginDaysCount >= dayNum;
+                          const isCurrent = !alreadyClaimedTodayLogin && loginDaysCount + 1 === dayNum;
+                          const bonusText = dayNum === 3 ? ' +20' : dayNum === 7 ? ' +50' : '';
+                          return (
+                            <div key={dayNum} className={`p-3 rounded-2xl border text-center space-y-1 ${isCurrent ? 'bg-amber-50 border-amber-400 ring-2 ring-amber-200' : isClaimed ? 'bg-emerald-50 border-emerald-200' : 'bg-white border-purple-100 opacity-75'}`}>
+                              <div className="text-[11px] font-extrabold text-purple-700">Ngày {dayNum}</div>
+                              <div className="text-2xl">{dayNum === 7 ? '🎁' : '⭐'}</div>
+                              <div className="text-xs font-extrabold text-amber-600">+10{bonusText}</div>
+                              <div className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full inline-block ${isClaimed ? 'bg-emerald-200 text-emerald-800' : isCurrent ? 'bg-amber-300 text-amber-900' : 'bg-slate-100 text-slate-500'}`}>
+                                {isClaimed ? 'CLAIMED' : isCurrent ? 'AVAILABLE' : 'LOCKED'}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  {starSubTab === 'quests' && (
+                    <div className="pastel-card p-3.5 sm:p-4 space-y-2.5">
+                      <h3 className="font-extrabold text-purple-700 text-base">📋 DAILY QUEST (Giới hạn {DAILY_QUEST_LIMIT} ⭐/ngày)</h3>
+                      {QUEST_DEFS.map(def => {
+                        const st = starState.quests[def.id] || { progress: 0, target: 1, claimed: false };
+                        const done = st.progress >= st.target;
+                        const statusLabel = st.claimed ? 'CLAIMED' : done ? 'COMPLETED' : 'IN PROGRESS';
+                        return (
+                          <div key={def.id} className="p-3 rounded-2xl bg-purple-50/70 border border-purple-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                            <div className="flex items-start gap-2.5">
+                              <span className="text-2xl">{def.icon}</span>
+                              <div>
+                                <div className="flex items-center gap-1.5 flex-wrap">
+                                  <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-white text-purple-700">{def.code}</span>
+                                  <span className="font-extrabold text-xs sm:text-sm text-purple-900">{def.title}</span>
+                                  <span className="text-xs font-extrabold text-amber-600">+{def.reward} ⭐</span>
+                                </div>
+                                <p className="text-xs text-slate-600 mt-0.5">{def.desc}</p>
+                                <div className="mt-1.5 flex items-center gap-2">
+                                  <div className="w-28 sm:w-32 h-2 rounded-full bg-purple-100 overflow-hidden"><div className="h-full bg-purple-500" style={{ width: `${Math.min(100, (st.progress / st.target) * 100)}%` }} /></div>
+                                  <span className="text-[10px] font-extrabold text-slate-500">{st.progress}/{st.target} · {statusLabel}</span>
+                                </div>
+                              </div>
+                            </div>
+                            <button type="button" disabled={!done || st.claimed} onClick={() => claimQuestReward(def.id)}
+                              className="w-full sm:w-auto px-4 py-2 rounded-xl bg-emerald-500 text-white text-xs font-extrabold shrink-0 disabled:opacity-40">
+                              {st.claimed ? 'CLAIMED' : 'CLAIM REWARD'}
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {starSubTab === 'pet' && (
+                    <div className="pastel-card p-3.5 sm:p-4 space-y-4">
+                      <div className="flex items-center justify-between flex-wrap gap-2">
+                        <div>
+                          <h3 className="font-extrabold text-purple-700 text-base">🐾 PET CARE ({(starState.myPets || []).length}/4 bé)</h3>
+                          <p className="text-xs text-slate-500 font-semibold">Nuôi tối đa 1–4 thú cưng · Chỉ chọn <b>1 bé</b> đi theo ở SPACE</p>
+                        </div>
+                        <button type="button" disabled={!canClaimPetBonus} onClick={claimPetBonus}
+                          className="w-full sm:w-auto px-4 py-2 rounded-2xl bg-pink-500 text-white text-xs font-extrabold disabled:opacity-40">
+                          {starState.petCare?.bonusClaimed ? 'BONUS ĐÃ NHẬN' : 'PET CARE BONUS (+15 ⭐)'}
+                        </button>
+                      </div>
+
+                      {/* DANH SÁCH 1-4 THÚ CƯNG */}
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        {(starState.myPets || []).map(p => {
+                          const isFollowing = p.id === starState.activePetId;
+                          return (
+                            <div key={p.id} className={`p-3 rounded-2xl border flex items-center justify-between gap-2 ${isFollowing ? 'bg-purple-50 border-purple-400 ring-2 ring-purple-200' : 'bg-white border-purple-100'}`}>
+                              <div className="flex items-center gap-2.5 min-w-0">
+                                <span className="text-3xl">{PET_EMOJI_MAP[p.type] || '🐾'}</span>
+                                <div className="min-w-0">
+                                  <div className="font-extrabold text-sm text-purple-900 truncate">{p.name}</div>
+                                  <div className="text-[11px] text-slate-500 font-bold">{PET_LABEL_MAP[p.type] || p.type} {isFollowing ? '· Đang đi theo ở SPACE' : ''}</div>
+                                </div>
+                              </div>
+                              <div className="flex items-center gap-1.5 shrink-0">
+                                <button type="button" onClick={() => selectFollowPet(p)} className={`px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold ${isFollowing ? 'bg-purple-500 text-white' : 'bg-purple-100 text-purple-700'}`}>
+                                  {isFollowing ? '✓ Đi theo' : 'Chọn'}
+                                </button>
+                                {(starState.myPets || []).length > 1 && (
+                                  <button type="button" onClick={() => releasePet(p.id)} className="px-2 py-1.5 rounded-xl bg-rose-50 text-rose-500 text-[11px] font-extrabold">✕</button>
+                                )}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+
+                      {/* FORM NHẬN NUÔI THÊM (tối đa 4) */}
+                      {(starState.myPets || []).length < 4 && (
+                        <form onSubmit={adoptNewPet} className="p-3 rounded-2xl bg-pink-50/70 border border-pink-100 flex flex-col sm:flex-row gap-2">
+                          <select value={adoptType} onChange={e => setAdoptType(e.target.value)} className="px-3 py-2 rounded-xl border border-pink-200 bg-white text-xs font-bold">
+                            {(starState.collection?.pet || ['cat', 'rabbit']).filter(k => k !== 'none').map(k => (
+                              <option key={k} value={k}>{PET_EMOJI_MAP[k] || '🐾'} {PET_LABEL_MAP[k] || k}</option>
+                            ))}
+                          </select>
+                          <input value={adoptName} onChange={e => setAdoptName(e.target.value)} placeholder="Đặt tên bé mới..." className="flex-1 px-3 py-2 rounded-xl border border-pink-200 bg-white text-xs font-bold" />
+                          <button type="submit" className="px-4 py-2 rounded-xl bg-pink-500 text-white text-xs font-extrabold">+ Nhận nuôi ({(starState.myPets || []).length}/4)</button>
+                        </form>
+                      )}
+
+                      <div className="p-4 rounded-3xl bg-gradient-to-b from-pink-50 to-purple-50 border border-purple-100 flex flex-col items-center justify-center min-h-[150px] relative">
+                        {petAnimState.bubble && <div className="mb-1 px-3 py-1 rounded-full bg-white text-xs font-extrabold text-purple-700 shadow">{petAnimState.bubble}</div>}
+                        <div className="flex items-end gap-3">
+                          <ChibiAvatar cfg={{ ...av, pose: petAnimState.act === 'play' ? 'jump' : petAnimState.act === 'rest' ? 'sleep' : 'wave' }} size={88} />
+                          <div className="flex flex-col items-center">
+                            <PetSprite pet={followPetType} size={42} />
+                            <span className="text-[10px] font-extrabold text-purple-700 bg-white/80 px-2 py-0.5 rounded-full mt-1">{activePetObj.name}</span>
+                          </div>
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                        {PET_CARE_ACTIONS.map(act => {
+                          const cnt = starState.petCare?.actionCountsToday?.[act.id] || 0;
+                          return (
+                            <button key={act.id} type="button" onClick={() => performPetCare(act)} className="furn-card p-2.5 text-center space-y-1">
+                              <div className="text-2xl">{act.icon}</div>
+                              <div className="text-xs font-extrabold text-purple-800">{act.label}</div>
+                              <div className="text-[11px] font-bold text-amber-600">+{act.reward} ⭐</div>
+                              <div className="text-[10px] text-slate-400 font-bold">{cnt}/{act.maxPerDay} hôm nay</div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  {starSubTab === 'shop' && (
+                    <div className="pastel-card p-3.5 sm:p-4 space-y-3">
+                      <div className="flex items-center justify-between flex-wrap gap-2">
+                        <h3 className="font-extrabold text-purple-700 text-base">🛍️ STAR COINS SHOP</h3>
+                        <div className="flex gap-1.5 overflow-x-auto no-scrollbar w-full sm:w-auto">
+                          {['ALL', 'HAIR SHOP', 'FASHION SHOP', 'ACCESSORIES SHOP', 'SHOE SHOP', 'FURNITURE SHOP', 'PET SHOP', 'STICKER SHOP'].map(sp => (
+                            <button key={sp} type="button" onClick={() => setShopFilter(sp)}
+                              className={`px-3 py-1 rounded-full text-[11px] font-extrabold shrink-0 ${shopFilter === sp ? 'bg-pink-500 text-white' : 'bg-pink-50 text-pink-700'}`}>
+                              {sp}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
+                        {SHOP_ITEMS.filter(it => shopFilter === 'ALL' || it.shop === shopFilter).map(it => {
+                          const owned = (starState.collection[it.category] || []).includes(it.key);
+                          return (
+                            <div key={it.id} className="furn-card p-3 flex flex-col justify-between gap-2">
+                              <div>
+                                <div className="text-[10px] font-extrabold text-purple-400">{it.shop}</div>
+                                <div className="text-3xl my-1">{it.icon}</div>
+                                <div className="text-xs font-extrabold text-slate-800">{it.name}</div>
+                                <div className="text-xs font-extrabold text-amber-600 mt-0.5">{it.price} ⭐</div>
+                              </div>
+                              <button type="button" disabled={owned} onClick={() => setPendingBuyItem(it)}
+                                className={`w-full py-2 rounded-xl text-xs font-extrabold ${owned ? 'bg-emerald-100 text-emerald-700' : 'bg-purple-500 text-white hover:bg-purple-600'}`}>
+                                {owned ? 'Đã sở hữu' : 'Mua ngay'}
+                              </button>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  {starSubTab === 'collection' && (
+                    <div className="pastel-card p-3.5 sm:p-4 space-y-3">
+                      <h3 className="font-extrabold text-purple-700 text-base">🎒 COLLECTION · Kho đồ của bạn</h3>
+                      {Object.entries(starState.collection || {}).map(([cat, keys]) => (
+                        <div key={cat} className="space-y-1.5">
+                          <div className="text-xs font-extrabold uppercase text-purple-600">{cat} ({keys.length})</div>
+                          <div className="flex flex-wrap gap-2">
+                            {keys.map(k => (
+                              <button key={k} type="button" onClick={() => equipCollectionItem(cat, k)} className="px-3 py-1.5 rounded-xl bg-purple-50 border border-purple-200 text-xs font-extrabold text-purple-800 hover:bg-purple-100">
+                                {cat === 'sticker' ? k : `Dùng ${k}`}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {tab === 'studio' && (
+                <div className="space-y-2.5">
                   <div className="flex md:hidden gap-2">
                     <button onClick={() => setMobileSplit('space')} className={`flex-1 py-2.5 rounded-2xl text-xs font-extrabold ${mobileSplit === 'space' ? 'bg-purple-500 text-white shadow' : 'bg-white text-purple-700'}`}>🏡 Together Space</button>
-                    <button onClick={() => setMobileSplit('creator')} className={`flex-1 py-2.5 rounded-2xl text-xs font-extrabold ${mobileSplit === 'creator' ? 'bg-pink-500 text-white shadow' : 'bg-white text-pink-700'}`}>🎨 Tùy chỉnh nhân vật</button>
+                    <button onClick={() => setMobileSplit('creator')} className={`flex-1 py-2.5 rounded-2xl text-xs font-extrabold ${mobileSplit === 'creator' ? 'bg-pink-500 text-white shadow' : 'bg-white text-pink-700'}`}>🎨 Tùy chỉnh</button>
                   </div>
-                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-start">
                     <section className={`lg:col-span-5 pastel-card p-3.5 space-y-2.5 ${mobileSplit === 'creator' ? 'block' : 'hidden md:block'}`}>
                       <div className="flex items-center justify-between">
                         <span className="px-3 py-1 rounded-full bg-purple-100 text-purple-700 font-extrabold text-xs">✨ Tùy chỉnh nhân vật</span>
@@ -1235,11 +1916,14 @@
                         </div>
                       </div>
                       <div className="flex justify-center items-end gap-2 bg-gradient-to-b from-purple-50/70 to-pink-50/70 rounded-2xl py-2.5 border border-purple-100">
-                        <ChibiAvatar cfg={{ ...av, pose: previewAction || av.pose }} size={136} />
-                        <PetSprite pet={av.pet} size={30} />
+                        <ChibiAvatar cfg={{ ...av, pose: previewAction || av.pose }} size={132} />
+                        <div className="flex flex-col items-center">
+                          <PetSprite pet={followPetType} size={30} />
+                          <span className="text-[10px] font-bold text-purple-600">{activePetObj.name}</span>
+                        </div>
                       </div>
 
-                      <div className="space-y-2 text-[11px] max-h-[390px] overflow-y-auto pr-1">
+                      <div className="space-y-2 text-[11px] max-h-[370px] overflow-y-auto pr-1">
                         <div className="cust-box space-y-1.5">
                           <div className="font-extrabold text-purple-700">Giới tính & Màu da</div>
                           <div className="flex gap-1.5">{GENDERS.map(([k, l]) => (
@@ -1308,32 +1992,36 @@
                         </div>
 
                         <div className="cust-box space-y-1.5">
-                          <div className="font-extrabold text-purple-700">💎 Khác & 🐾 Thú cưng</div>
+                          <div className="font-extrabold text-purple-700">💎 Khác & 🐾 Thú cưng đi theo (1 bé)</div>
                           <div className="grid grid-cols-4 gap-1.5">{EXTRA_ITEMS.map(([k, l]) => (
                             <button key={k} onClick={() => saveMyProfile({ avatar: { ...av, extraItem: k } })} className={`cust-tile py-1.5 px-1 font-bold truncate ${av.extraItem === k ? 'cust-tile-active text-purple-700' : 'text-slate-600'}`}>{l}</button>
                           ))}</div>
-                          <div className="flex gap-1.5 overflow-x-auto no-scrollbar pt-1">{PETS.map(([k, l]) => (
-                            <button key={k} onClick={() => saveMyProfile({ avatar: { ...av, pet: k } })} className={`cust-tile px-2.5 py-1.5 font-bold shrink-0 ${av.pet === k ? 'cust-tile-active text-purple-700' : 'text-slate-600'}`}>{l}</button>
-                          ))}</div>
+                          <div className="flex gap-1.5 overflow-x-auto no-scrollbar pt-1">
+                            {(starState.myPets || []).map(p => (
+                              <button key={p.id} onClick={() => selectFollowPet(p)} className={`cust-tile px-2.5 py-1.5 font-bold shrink-0 ${starState.activePetId === p.id ? 'cust-tile-active text-purple-700' : 'text-slate-600'}`}>
+                                {PET_EMOJI_MAP[p.type] || '🐾'} {p.name}
+                              </button>
+                            ))}
+                          </div>
                         </div>
                       </div>
                     </section>
 
-                    <section className={`lg:col-span-7 pastel-card p-3.5 sm:p-4 space-y-3 ${mobileSplit === 'space' ? 'block' : 'hidden md:block'}`}>
+                    <section className={`lg:col-span-7 pastel-card p-3 sm:p-4 space-y-2.5 ${mobileSplit === 'space' ? 'block' : 'hidden md:block'}`}>
                       <div className="flex items-center justify-between gap-2 flex-wrap">
                         <h2 className="font-extrabold text-purple-700 text-sm sm:text-base">{currentRoom.icon} {currentRoom.name} <span className="text-[11px] font-bold text-emerald-600">· {roomOthers.length + 1} online</span></h2>
-                        <div className="flex items-center gap-1.5">
-                          <button onClick={() => setSpaceZoom(z => Math.max(0.8, +(z - 0.15).toFixed(2)))} className="px-2.5 py-1 rounded-full bg-purple-50 text-purple-700 text-xs font-extrabold">−</button>
-                          <span className="text-[11px] font-bold text-slate-500 w-10 text-center">{Math.round(spaceZoom * 100)}%</span>
-                          <button onClick={() => setSpaceZoom(z => Math.min(2, +(z + 0.15).toFixed(2)))} className="px-2.5 py-1 rounded-full bg-purple-50 text-purple-700 text-xs font-extrabold">+</button>
-                          <button onClick={() => { setSpaceZoom(1); setSpacePan({ x: 0, y: 0 }); }} className="px-2.5 py-1 rounded-full bg-purple-50 text-purple-600 text-[11px] font-bold">Reset</button>
-                          <button onClick={() => { setActiveChat({ type: 'room', targetId: roomId, title: `Phòng ${currentRoom.name}` }); setChatDrawerOpen(true); }} className="text-xs font-bold text-purple-600 bg-purple-100 px-3 py-1 rounded-full">Chat phòng</button>
+                        <div className="flex items-center gap-1">
+                          <button onClick={() => setSpaceZoom(z => Math.max(0.8, +(z - 0.15).toFixed(2)))} className="px-2 py-1 rounded-full bg-purple-50 text-purple-700 text-xs font-extrabold">−</button>
+                          <span className="text-[11px] font-bold text-slate-500 w-9 text-center">{Math.round(spaceZoom * 100)}%</span>
+                          <button onClick={() => setSpaceZoom(z => Math.min(2, +(z + 0.15).toFixed(2)))} className="px-2 py-1 rounded-full bg-purple-50 text-purple-700 text-xs font-extrabold">+</button>
+                          <button onClick={() => { setSpaceZoom(1); setSpacePan({ x: 0, y: 0 }); }} className="px-2 py-1 rounded-full bg-purple-50 text-purple-600 text-[11px] font-bold">Reset</button>
+                          <button onClick={() => { setActiveChat({ type: 'room', targetId: roomId, title: `Phòng ${currentRoom.name}` }); setChatDrawerOpen(true); }} className="text-xs font-bold text-purple-600 bg-purple-100 px-2.5 py-1 rounded-full">Chat</button>
                         </div>
                       </div>
-                      <div className="flex gap-1.5 overflow-x-auto no-scrollbar pb-1">{ROOMS.map(r => (
-                        <button key={r.id} onClick={() => { setRoomId(r.id); saveMyProfile({ room_id: r.id }); }} className={`px-3.5 py-1.5 rounded-full text-xs font-bold shrink-0 ${roomId === r.id ? 'bg-purple-500 text-white' : 'bg-purple-50 text-purple-700'}`}>{r.icon} {r.name}</button>
+                      <div className="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">{ROOMS.map(r => (
+                        <button key={r.id} onClick={() => { setRoomId(r.id); saveMyProfile({ room_id: r.id }); }} className={`px-3 py-1.5 rounded-full text-xs font-bold shrink-0 ${roomId === r.id ? 'bg-purple-500 text-white' : 'bg-purple-50 text-purple-700'}`}>{r.icon} {r.name}</button>
                       ))}</div>
-                      <div className="relative w-full h-[64vw] min-h-[340px] max-h-[520px] rounded-2xl overflow-hidden border-2 border-purple-200 select-none touch-none cursor-grab active:cursor-grabbing"
+                      <div className="relative w-full h-[58vw] min-h-[300px] max-h-[500px] rounded-2xl overflow-hidden border-2 border-purple-200 select-none touch-none cursor-grab active:cursor-grabbing"
                         style={{ background: currentRoom.bg }}
                         onPointerDown={(e) => { if (e.target === e.currentTarget || e.target.dataset?.panable === '1') panRef.current = { sx: e.clientX, sy: e.clientY, ox: spacePan.x, oy: spacePan.y }; }}>
                         <div data-panable="1" className="absolute bottom-0 inset-x-0 h-[36%] opacity-55 pointer-events-none" style={{ background: currentRoom.floor }} />
@@ -1344,7 +2032,7 @@
                             <div key={u.id} className="absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center z-10" style={{ left: `${u.x ?? 50}%`, top: `${u.y ?? 62}%` }}>
                               {u.bubble && <div className="mb-0.5 px-2 py-0.5 rounded-xl bg-white/95 text-[10px] font-bold shadow whitespace-nowrap">{u.bubble}</div>}
                               <button onClick={() => openUserProfile(u)} className="flex items-end focus:outline-none">
-                                <ChibiAvatar cfg={u.avatar} size={68} />
+                                <ChibiAvatar cfg={u.avatar} size={64} />
                                 <PetSprite pet={u.avatar?.pet} size={22} />
                               </button>
                               <button onClick={() => openUserProfile(u)} className="mt-[-6px] px-2 py-0.5 rounded-full bg-white/90 text-[10px] font-extrabold text-purple-700 hover:underline">{u.name}</button>
@@ -1358,8 +2046,8 @@
                           <div onPointerDown={(e) => { e.stopPropagation(); draggingRef.current = 'me'; }} className="absolute -translate-x-1/2 -translate-y-1/2 cursor-grab active:cursor-grabbing flex flex-col items-center z-20" style={{ left: `${me.x ?? 42}%`, top: `${me.y ?? 68}%` }}>
                             {me.bubble && <div className="mb-0.5 px-2 py-0.5 rounded-xl bg-purple-600 text-white text-[10px] font-bold shadow whitespace-nowrap">{me.bubble}</div>}
                             <div className="flex items-end">
-                              <ChibiAvatar cfg={av} size={76} />
-                              <PetSprite pet={av.pet} size={26} />
+                              <ChibiAvatar cfg={av} size={72} />
+                              <PetSprite pet={followPetType} size={24} />
                             </div>
                             <span className="mt-[-6px] px-2.5 py-0.5 rounded-full bg-purple-500 text-white text-[10px] font-extrabold shadow">{me.name}</span>
                           </div>
@@ -1379,36 +2067,24 @@
               )}
 
               {tab === 'home' && (
-                <div className="pastel-card p-3.5 sm:p-4 space-y-3">
+                <div className="pastel-card p-3 sm:p-4 space-y-3">
                   <div className="flex items-center justify-between gap-2 flex-wrap">
                     <div>
-                      <h2 className="font-extrabold text-purple-700 text-base sm:text-lg">
+                      <h2 className="font-extrabold text-purple-700 text-sm sm:text-lg">
                         {isVisiting ? `VISIT HOME · Nhà của ${visitTarget.name}` : 'MY HOME · Thiết kế nhà riêng'}
                       </h2>
                       <p className="text-[11px] text-slate-500 font-bold">
-                        {isVisiting ? 'Chế độ chỉ tham quan' : 'Phòng ban đầu trống — chạm đồ trong Kho FURNITURE để trang trí'}
+                        {isVisiting ? 'Chế độ chỉ tham quan' : 'Chạm đồ trong Kho FURNITURE để trang trí'}
                       </p>
                     </div>
                     <div className="flex items-center gap-1.5 flex-wrap">
                       {isVisiting ? (
-                        <button
-                          type="button"
-                          onClick={() => { setVisitTarget(null); setTab('user_profile'); }}
-                          className="px-3.5 py-2 rounded-xl bg-purple-500 text-white text-xs font-extrabold"
-                        >
-                          ← BACK TO PROFILE
-                        </button>
+                        <button type="button" onClick={() => { setVisitTarget(null); setTab('user_profile'); }} className="px-3.5 py-2 rounded-xl bg-purple-500 text-white text-xs font-extrabold">← BACK</button>
                       ) : (
                         <>
-                          <button
-                            type="button"
-                            onClick={() => setShowFurniture(o => !o)}
-                            className={`px-3.5 py-2 rounded-xl text-xs font-extrabold ${showFurniture ? 'bg-pink-500 text-white shadow' : 'bg-pink-100 text-pink-700'}`}
-                          >
-                            🪑 FURNITURE
-                          </button>
-                          <button type="button" onClick={undoHome} disabled={!homeHistory.past.length} className="px-2.5 py-2 rounded-xl bg-purple-50 text-purple-700 text-xs font-bold disabled:opacity-40">↩ UNDO</button>
-                          <button type="button" onClick={redoHome} disabled={!homeHistory.future.length} className="px-2.5 py-2 rounded-xl bg-purple-50 text-purple-700 text-xs font-bold disabled:opacity-40">↪ REDO</button>
+                          <button type="button" onClick={() => setShowFurniture(o => !o)} className={`px-3 py-2 rounded-xl text-xs font-extrabold ${showFurniture ? 'bg-pink-500 text-white shadow' : 'bg-pink-100 text-pink-700'}`}>🪑 FURNITURE</button>
+                          <button type="button" onClick={undoHome} disabled={!homeHistory.past.length} className="px-2.5 py-2 rounded-xl bg-purple-50 text-purple-700 text-xs font-bold disabled:opacity-40">↩</button>
+                          <button type="button" onClick={redoHome} disabled={!homeHistory.future.length} className="px-2.5 py-2 rounded-xl bg-purple-50 text-purple-700 text-xs font-bold disabled:opacity-40">↪</button>
                           <button type="button" onClick={saveMyHome} className="px-3.5 py-2 rounded-xl bg-emerald-500 text-white text-xs font-extrabold shadow">💾 SAVE</button>
                         </>
                       )}
@@ -1417,12 +2093,8 @@
 
                   <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
                     {HOME_ROOMS.map(r => (
-                      <button
-                        type="button"
-                        key={r.id}
-                        onClick={() => { setHomeRoomId(r.id); setSelectedItemId(null); }}
-                        className={`px-4 py-2 rounded-2xl text-xs font-extrabold shrink-0 border transition-all ${homeRoomId === r.id ? 'bg-gradient-to-b from-purple-400 to-purple-500 text-white border-purple-500 shadow' : 'bg-purple-50/70 text-purple-700 border-purple-100 hover:bg-white'}`}
-                      >
+                      <button type="button" key={r.id} onClick={() => { setHomeRoomId(r.id); setSelectedItemId(null); }}
+                        className={`px-3.5 py-2 rounded-2xl text-xs font-extrabold shrink-0 border transition-all ${homeRoomId === r.id ? 'bg-gradient-to-b from-purple-400 to-purple-500 text-white border-purple-500 shadow' : 'bg-purple-50/70 text-purple-700 border-purple-100 hover:bg-white'}`}>
                         {r.icon} {r.name}
                       </button>
                     ))}
@@ -1430,42 +2102,24 @@
 
                   <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">
                     <div className={showFurniture && !isVisiting ? 'lg:col-span-8' : 'lg:col-span-12'}>
-                      <div
-                        ref={homeStageRef}
-                        onPointerDown={() => setSelectedItemId(null)}
-                        className="relative w-full aspect-[16/9] min-h-[210px] max-h-[540px] mx-auto rounded-3xl overflow-hidden border-2 border-purple-200 select-none touch-none shadow-inner"
-                        style={{ background: currentHomeRoom.wall }}
-                      >
+                      <div ref={homeStageRef} onPointerDown={() => setSelectedItemId(null)}
+                        className="relative w-full aspect-[16/9] min-h-[200px] max-h-[540px] mx-auto rounded-3xl overflow-hidden border-2 border-purple-200 select-none touch-none shadow-inner"
+                        style={{ background: currentHomeRoom.wall }}>
                         <HomeRoomBackdrop roomId={homeRoomId} />
-                        <div className="absolute top-3 left-3 z-20 pointer-events-none flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/85 backdrop-blur border border-purple-100 text-[11px] font-extrabold text-purple-700 shadow-sm">
-                          <span>{currentHomeRoom.icon}</span>
-                          <span>{currentHomeRoom.name}</span>
-                          <span className="text-slate-400">· {roomFurnItems.length} món</span>
+                        <div className="absolute top-2.5 left-2.5 z-20 pointer-events-none flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/85 backdrop-blur border border-purple-100 text-[10px] sm:text-[11px] font-extrabold text-purple-700 shadow-sm">
+                          <span>{currentHomeRoom.icon}</span><span>{currentHomeRoom.name}</span><span className="text-slate-400">· {roomFurnItems.length} món</span>
                         </div>
                         {roomFurnItems.map(it => (
-                          <div
-                            key={it.id}
-                            onPointerDown={(e) => {
-                              e.stopPropagation();
-                              if (isVisiting) return;
-                              setSelectedItemId(it.id);
-                              furnDragRef.current = it.id;
-                            }}
+                          <div key={it.id}
+                            onPointerDown={(e) => { e.stopPropagation(); if (isVisiting) return; setSelectedItemId(it.id); furnDragRef.current = it.id; }}
                             className={`anim-pop absolute flex flex-col items-center ${isVisiting ? 'pointer-events-none' : 'cursor-grab active:cursor-grabbing'} ${selectedItemId === it.id && !isVisiting ? 'ring-2 ring-purple-500 rounded-2xl bg-white/30' : ''}`}
-                            style={{
-                              left: `${it.x}%`,
-                              top: `${it.y}%`,
-                              transform: `translate(-50%, -50%) scale(${(it.scale || 1) * 0.92}) rotate(${it.rotate || 0}deg)`,
-                            }}
-                          >
-                            <div className="drop-shadow-[0_6px_6px_rgba(76,29,149,0.14)]">
-                              <FurnitureSVG type={it.type} color={it.color} />
-                            </div>
+                            style={{ left: `${it.x}%`, top: `${it.y}%`, transform: `translate(-50%, -50%) scale(${(it.scale || 1) * homeScale}) rotate(${it.rotate || 0}deg)` }}>
+                            <div className="drop-shadow-[0_6px_6px_rgba(76,29,149,0.14)]"><FurnitureSVG type={it.type} color={it.color} /></div>
                           </div>
                         ))}
                         {roomFurnItems.length === 0 && (
-                          <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                            <span className="px-4 py-2 rounded-2xl bg-white/85 text-purple-600 text-xs font-extrabold shadow border border-purple-100">
+                          <div className="absolute inset-0 flex items-center justify-center pointer-events-none px-4 text-center">
+                            <span className="px-3.5 py-2 rounded-2xl bg-white/85 text-purple-600 text-[11px] font-extrabold shadow border border-purple-100">
                               {isVisiting ? 'Phòng này đang để trống' : 'Phòng trống — chọn đồ trong Kho FURNITURE để đặt vào'}
                             </span>
                           </div>
@@ -1473,38 +2127,28 @@
                       </div>
 
                       {!isVisiting && selectedItem && (
-                        <div className="mt-2.5 p-3 rounded-2xl bg-purple-50/90 border border-purple-200 flex flex-wrap items-center gap-2 text-xs">
+                        <div className="mt-2.5 p-2.5 rounded-2xl bg-purple-50/90 border border-purple-200 flex flex-wrap items-center gap-1.5 text-xs">
                           <span className="font-extrabold text-purple-700 mr-1">{selectedItem.label}</span>
                           <button type="button" onClick={() => updateSelectedFurniture({ scale: Math.max(0.5, +((selectedItem.scale || 1) - 0.15).toFixed(2)) })} className="px-2.5 py-1 rounded-lg bg-white border border-purple-100 font-bold">−</button>
                           <button type="button" onClick={() => updateSelectedFurniture({ scale: Math.min(2, +((selectedItem.scale || 1) + 0.15).toFixed(2)) })} className="px-2.5 py-1 rounded-lg bg-white border border-purple-100 font-bold">+</button>
                           <button type="button" onClick={() => updateSelectedFurniture({ rotate: (selectedItem.rotate || 0) - 15 })} className="px-2.5 py-1 rounded-lg bg-white border border-purple-100 font-bold">↺</button>
                           <button type="button" onClick={() => updateSelectedFurniture({ rotate: (selectedItem.rotate || 0) + 15 })} className="px-2.5 py-1 rounded-lg bg-white border border-purple-100 font-bold">↻</button>
-                          <div className="flex gap-1">
-                            {FURN_COLORS.map(c => (
-                              <button
-                                type="button"
-                                key={c}
-                                onClick={() => updateSelectedFurniture({ color: c })}
-                                className={`w-5 h-5 rounded-full border-2 ${selectedItem.color === c ? 'border-purple-600 scale-110' : 'border-white'}`}
-                                style={{ background: c }}
-                              />
-                            ))}
-                          </div>
+                          <div className="flex gap-1">{FURN_COLORS.map(c => (
+                            <button type="button" key={c} onClick={() => updateSelectedFurniture({ color: c })} className={`w-5 h-5 rounded-full border-2 ${selectedItem.color === c ? 'border-purple-600 scale-110' : 'border-white'}`} style={{ background: c }} />
+                          ))}</div>
                           <button type="button" onClick={deleteSelectedFurniture} className="ml-auto px-3 py-1 rounded-lg bg-rose-500 text-white font-bold">🗑 Xóa</button>
                         </div>
                       )}
                     </div>
 
                     {!isVisiting && showFurniture && (
-                      <div className="lg:col-span-4 bg-gradient-to-b from-purple-50/80 to-pink-50/50 border border-purple-100 rounded-3xl p-3 space-y-2.5 max-h-[540px] overflow-y-auto">
-                        <div className="font-extrabold text-purple-700 text-sm px-1">
-                          Kho FURNITURE · {currentHomeRoom.name} {homeRoomId === 'kitchen' ? '🍽️' : homeRoomId === 'rooftop' ? '⛱️' : ''}
-                        </div>
-                        <div className="grid grid-cols-2 gap-2.5">
+                      <div className="lg:col-span-4 bg-gradient-to-b from-purple-50/80 to-pink-50/50 border border-purple-100 rounded-3xl p-3 space-y-2.5 max-h-[380px] lg:max-h-[540px] overflow-y-auto">
+                        <div className="font-extrabold text-purple-700 text-sm px-1">Kho FURNITURE · {currentHomeRoom.name}</div>
+                        <div className="grid grid-cols-2 gap-2">
                           {(FURNITURE_CATALOG[homeRoomId] || []).map(tpl => (
-                            <button type="button" key={tpl.type} onClick={() => addFurniture(tpl)} className="furn-card p-2.5 flex flex-col items-center gap-1">
-                              <div className="scale-90 h-16 flex items-center justify-center"><FurnitureSVG type={tpl.type} color={tpl.color} /></div>
-                              <span className="text-[11px] font-extrabold text-slate-700">{tpl.label}</span>
+                            <button type="button" key={tpl.type} onClick={() => addFurniture(tpl)} className="furn-card p-2 flex flex-col items-center gap-1">
+                              <div className="scale-75 sm:scale-90 h-14 sm:h-16 flex items-center justify-center"><FurnitureSVG type={tpl.type} color={tpl.color} /></div>
+                              <span className="text-[10px] sm:text-[11px] font-extrabold text-slate-700">{tpl.label}</span>
                             </button>
                           ))}
                         </div>
@@ -1516,7 +2160,7 @@
 
               {tab === 'user_profile' && viewingProfile && (
                 <div className="pastel-card p-5 max-w-md mx-auto text-center space-y-4">
-                  <div className="flex justify-center items-end gap-2"><ChibiAvatar cfg={viewingProfile.avatar} size={125} /><PetSprite pet={viewingProfile.avatar?.pet} size={30} /></div>
+                  <div className="flex justify-center items-end gap-2"><ChibiAvatar cfg={viewingProfile.avatar} size={120} /><PetSprite pet={viewingProfile.avatar?.pet} size={30} /></div>
                   <h2 className="text-xl font-extrabold text-purple-700">{viewingProfile.name}</h2>
                   <p className="text-sm font-bold text-purple-500">@{viewingProfile.id}</p>
                   <p className="text-xs text-slate-500">{viewingProfile.bio || 'Thành viên ChibiVerse'}</p>
@@ -1530,7 +2174,7 @@
               )}
 
               {tab === 'friends' && (
-                <div className="pastel-card p-4 space-y-3">
+                <div className="pastel-card p-3.5 sm:p-4 space-y-3">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <h2 className="font-extrabold text-purple-700 text-base">Tìm tài khoản bằng @id</h2>
                     <div className="flex gap-1.5 overflow-x-auto no-scrollbar">{[['all', 'Tất cả'], ['unfollowed', 'Chưa FL'], ['following', 'Đã FL'], ['friends', 'Bạn bè']].map(([k, l]) => (
@@ -1591,13 +2235,13 @@
 
               {tab === 'profile' && (
                 <div className="pastel-card p-5 max-w-md mx-auto text-center space-y-4">
-                  <div className="flex justify-center items-end gap-2"><ChibiAvatar cfg={av} size={125} /><PetSprite pet={av.pet} size={30} /></div>
+                  <div className="flex justify-center items-end gap-2"><ChibiAvatar cfg={av} size={120} /><PetSprite pet={followPetType} size={30} /></div>
                   <h2 className="text-xl font-extrabold text-purple-700">{me.name}</h2>
                   <p className="text-sm font-bold text-purple-500">@{me.id}</p>
                   <button onClick={() => { setVisitTarget(null); setTab('home'); }} className="w-full py-2.5 rounded-xl bg-pink-100 text-pink-700 text-xs font-extrabold">🏠 Vào MAKE YOUR HOME</button>
                   <form onSubmit={handleRenameId} className="flex gap-2 bg-purple-50 p-3 rounded-2xl">
-                    <input value={editIdInput} onChange={e => setEditIdInput(normalizeId(e.target.value))} className="flex-1 px-3 py-2 rounded-xl border border-purple-200 text-sm font-bold bg-white" />
-                    <button type="submit" className="px-4 py-2 rounded-xl bg-purple-500 text-white text-xs font-bold">Lưu ID</button>
+                    <input value={editIdInput} onChange={e => setEditIdInput(normalizeId(e.target.value))} className="flex-1 min-w-0 px-3 py-2 rounded-xl border border-purple-200 text-sm font-bold bg-white" />
+                    <button type="submit" className="px-4 py-2 rounded-xl bg-purple-500 text-white text-xs font-bold shrink-0">Lưu ID</button>
                   </form>
                   <button onClick={async () => { if (sb) await sb.auth.signOut(); setMe(null); }} className="w-full py-2.5 rounded-xl bg-rose-100 text-rose-600 text-xs font-bold">Đăng xuất</button>
                 </div>
@@ -1605,38 +2249,30 @@
             </main>
           </div>
 
+          {pendingBuyItem && (
+            <div className="fixed inset-0 z-[70] bg-purple-950/35 flex items-center justify-center p-4">
+              <div className="pastel-card p-5 max-w-xs w-full text-center space-y-3">
+                <div className="text-4xl">{pendingBuyItem.icon}</div>
+                <h4 className="font-extrabold text-purple-800">Xác nhận mua hàng</h4>
+                <p className="text-xs text-slate-600">Mua <b>{pendingBuyItem.name}</b> với giá <b>{pendingBuyItem.price} ⭐</b>? (Số dư hiện tại: {starState.balance} ⭐)</p>
+                <div className="flex gap-2">
+                  <button type="button" onClick={() => setPendingBuyItem(null)} className="flex-1 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Hủy</button>
+                  <button type="button" onClick={() => executeBuyItem(pendingBuyItem)} className="flex-1 py-2 rounded-xl bg-purple-500 text-white text-xs font-extrabold">Xác nhận</button>
+                </div>
+              </div>
+            </div>
+          )}
+
           {chatDrawerOpen && (
             <>
-              <div
-                onClick={() => setChatDrawerOpen(false)}
-                className="fixed inset-0 z-40 bg-purple-950/20 backdrop-blur-[1px] sm:bg-transparent sm:backdrop-blur-none"
-                aria-hidden="true"
-              />
-              <div
-                role="dialog"
-                aria-label={activeChat.title}
-                className="fixed inset-x-0 bottom-0 h-[76dvh] max-h-[82dvh] sm:inset-x-auto sm:bottom-4 sm:right-4 sm:w-80 sm:h-[440px] sm:max-h-[calc(100dvh-5.5rem)] z-50 pastel-card rounded-b-none sm:rounded-b-[20px] flex flex-col overflow-hidden border border-purple-200"
-              >
+              <div onClick={() => setChatDrawerOpen(false)} className="fixed inset-0 z-40 bg-purple-950/20 backdrop-blur-[1px] sm:bg-transparent sm:backdrop-blur-none" aria-hidden="true" />
+              <div role="dialog" aria-label={activeChat.title}
+                className="fixed inset-x-0 bottom-0 h-[72dvh] max-h-[82dvh] sm:inset-x-auto sm:bottom-4 sm:right-4 sm:w-80 sm:h-[440px] sm:max-h-[calc(100dvh-5.5rem)] z-50 pastel-card rounded-b-none sm:rounded-b-[20px] flex flex-col overflow-hidden border border-purple-200">
                 <div className="px-4 py-3 bg-purple-500 text-white text-sm font-extrabold flex items-center justify-between shrink-0 gap-2">
                   <span className="truncate">💬 {activeChat.title}</span>
                   <div className="flex items-center gap-1.5 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => setChatDrawerOpen(false)}
-                      title="Thu gọn"
-                      className="w-7 h-7 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center text-xs font-extrabold"
-                    >
-                      —
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setChatDrawerOpen(false)}
-                      aria-label="Đóng chat phòng"
-                      title="Đóng"
-                      className="w-7 h-7 rounded-full bg-white/25 hover:bg-rose-500 flex items-center justify-center text-xs font-extrabold"
-                    >
-                      ✕
-                    </button>
+                    <button type="button" onClick={() => setChatDrawerOpen(false)} title="Thu gọn" className="w-7 h-7 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center text-xs font-extrabold">—</button>
+                    <button type="button" onClick={() => setChatDrawerOpen(false)} aria-label="Đóng chat phòng" title="Đóng" className="w-7 h-7 rounded-full bg-white/25 hover:bg-rose-500 flex items-center justify-center text-xs font-extrabold">✕</button>
                   </div>
                 </div>
                 <div className="relative flex-1 min-h-0 bg-white">
@@ -1652,28 +2288,31 @@
                     <button type="button" onClick={() => scrollToBottom(true)} className="absolute bottom-2 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-purple-600 text-white text-[11px] font-bold shadow-lg">↓ Tin nhắn mới nhất</button>
                   )}
                 </div>
-                <div className="px-2.5 py-1.5 flex gap-1.5 overflow-x-auto no-scrollbar bg-purple-50 shrink-0">{STICKERS.map(s => <button type="button" key={s} onClick={() => sendMessage(s)} className="px-2.5 py-1 rounded-lg bg-white text-xs font-bold text-purple-700 shrink-0">{s}</button>)}</div>
+                <div className="px-2.5 py-1.5 flex gap-1.5 overflow-x-auto no-scrollbar bg-purple-50 shrink-0">{(starState.collection?.sticker || STICKERS).map(s => <button type="button" key={s} onClick={() => sendMessage(s)} className="px-2.5 py-1 rounded-lg bg-white text-xs font-bold text-purple-700 shrink-0">{s}</button>)}</div>
                 <form onSubmit={e => { e.preventDefault(); sendMessage(); }} className="p-2.5 flex gap-2 bg-white border-t border-purple-100 safe-bottom shrink-0">
-                  <input value={draftMsg} onChange={e => setDraftMsg(e.target.value)} placeholder="Nhắn tin..." className="flex-1 px-3.5 py-2.5 rounded-xl border border-purple-200 text-sm focus:outline-none" />
-                  <button type="submit" className="px-4 py-2.5 rounded-xl bg-purple-500 text-white text-xs font-bold">Gửi</button>
+                  <input value={draftMsg} onChange={e => setDraftMsg(e.target.value)} placeholder="Nhắn tin..." className="flex-1 min-w-0 px-3.5 py-2.5 rounded-xl border border-purple-200 text-sm focus:outline-none" />
+                  <button type="submit" className="px-4 py-2.5 rounded-xl bg-purple-500 text-white text-xs font-bold shrink-0">Gửi</button>
                 </form>
               </div>
             </>
           )}
 
-          <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur border-t border-purple-100 flex justify-around pt-1.5 safe-bottom">
-            {[
-              { id: 'studio', label: 'Space', icon: '🏡' },
-              { id: 'home', label: 'My Home', icon: '🏠' },
-              { id: 'friends', label: 'Tìm ID', icon: '🔎' },
-              { id: 'messages', label: 'Nhóm', icon: '💌' },
-              { id: 'profile', label: 'Tôi', icon: '👤' },
-            ].map(item => (
-              <button key={item.id} onClick={() => { if (item.id === 'home') setVisitTarget(null); setTab(item.id); }} className={`flex flex-col items-center px-3 py-1.5 rounded-xl text-[10px] font-extrabold ${tab === item.id ? 'text-purple-600 bg-purple-50' : 'text-slate-400'}`}>
-                <span className="text-lg leading-none">{item.icon}</span>
-                <span className="mt-0.5">{item.label}</span>
-              </button>
-            ))}
+          <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur border-t border-purple-100 px-1 pt-1.5 safe-bottom">
+            <div className="flex items-center justify-between gap-0.5 overflow-x-auto no-scrollbar">
+              {[
+                { id: 'studio', label: 'Space', icon: '🏡' },
+                { id: 'home', label: 'Home', icon: '🏠' },
+                { id: 'starcoins', label: 'Coins', icon: '⭐' },
+                { id: 'friends', label: 'Tìm ID', icon: '🔎' },
+                { id: 'messages', label: 'Nhóm', icon: '💌' },
+                { id: 'profile', label: 'Tôi', icon: '👤' },
+              ].map(item => (
+                <button key={item.id} onClick={() => { if (item.id === 'home') setVisitTarget(null); setTab(item.id); }} className={`flex-1 min-w-[54px] flex flex-col items-center py-1.5 rounded-xl text-[10px] font-extrabold ${tab === item.id ? 'text-purple-600 bg-purple-50' : 'text-slate-400'}`}>
+                  <span className="text-lg leading-none">{item.icon}</span>
+                  <span className="mt-0.5 whitespace-nowrap">{item.label}</span>
+                </button>
+              ))}
+            </div>
           </nav>
         </div>
       );

@@ -20,6 +20,8 @@
     @keyframes clap { 0%,100% { transform: scale(1); } 50% { transform: scale(1.09); } }
     @keyframes pulseSoft { 0%,100% { transform: scale(1); } 50% { transform: scale(1.08); } }
     @keyframes petBob { 0%,100% { transform: translateY(0px); } 50% { transform: translateY(-4px); } }
+    @keyframes popIn { 0% { opacity: 0; transform: scale(0.84); } 100% { opacity: 1; transform: scale(1); } }
+    @keyframes noticeSlide { 0% { opacity: 0; transform: translateY(-10px); } 15% { opacity: 1; transform: translateY(0); } 85% { opacity: 1; transform: translateY(0); } 100% { opacity: 0; transform: translateY(-8px); } }
     .anim-bounce { animation: float 1.3s ease-in-out infinite; }
     .anim-hop { animation: hop 0.65s ease-in-out infinite; }
     .anim-dance { animation: dance 0.9s ease-in-out infinite; }
@@ -27,6 +29,8 @@
     .anim-wave { transform-origin: 70% 80%; animation: wave 0.85s ease-in-out infinite; }
     .anim-heart { animation: pulseSoft 1s ease-in-out infinite; }
     .anim-pet { animation: petBob 1.4s ease-in-out infinite; }
+    .anim-pop { animation: popIn 0.24s ease-out; }
+    .anim-notice { animation: noticeSlide 4.2s ease-in-out forwards; }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     .safe-pb { padding-bottom: calc(4.5rem + env(safe-area-inset-bottom)); }
@@ -39,7 +43,7 @@
   <script type="text/babel">
     const { useState, useEffect, useRef, useMemo } = React;
 
-    // --- DÁN SUPABASE CONFIG CỦA BẠN VÀO ĐÂY ---
+    // --- SUPABASE CONFIG ---
     const SUPABASE_URL = 'https://yydtgvuvxiyrwpmunxoe.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_8Y-Dx0XAJ5Jg96kw2xDyKw_xTIVfw-w';
     const HAS_SUPABASE =
@@ -65,9 +69,129 @@
       { id: 'sakura', name: 'Hoa anh đào', bg: 'linear-gradient(180deg, #fbcfe8 0%, #fdf2f8 65%, #bbf7d0 100%)', icon: '🌸', floor: '#f9a8d4' },
     ];
 
-    const GENDERS = [['female', '♀ Nữ'], ['male', '♂ Nam'], ['nonbinary', '⚧ Phi nhị giới']];
+    const HOME_ROOMS = [
+      { id: 'living', name: 'Phòng khách', icon: '🛋️', wall: 'linear-gradient(180deg, #fdf4ff 0%, #fae8ff 56%)', floor: '#f3e8ff' },
+      { id: 'bedroom', name: 'Phòng ngủ', icon: '🛌', wall: 'linear-gradient(180deg, #eef2ff 0%, #fce7f3 56%)', floor: '#e0e7ff' },
+      { id: 'kitchen', name: 'Nhà bếp', icon: '🍳', wall: 'linear-gradient(180deg, #fffbeb 0%, #fef3c7 56%)', floor: '#fde68a' },
+      { id: 'bathroom', name: 'Nhà vệ sinh', icon: '🛁', wall: 'linear-gradient(180deg, #ecfeff 0%, #cffafe 56%)', floor: '#bae6fd' },
+      { id: 'rooftop', name: 'Sân thượng', icon: '🌇', wall: 'linear-gradient(180deg, #ffe4e6 0%, #fed7aa 56%)', floor: '#cbd5e1' },
+      { id: 'garden', name: 'Sân vườn', icon: '🌿', wall: 'linear-gradient(180deg, #e0f2fe 0%, #dcfce7 56%)', floor: '#86efac' },
+    ];
 
-    // 1. HỆ THỐNG KIỂU TÓC
+    const EMPTY_HOME = { living: [], bedroom: [], kitchen: [], bathroom: [], rooftop: [], garden: [] };
+    const FURN_COLORS = ['#f472b6', '#a78bfa', '#38bdf8', '#4ade80', '#fbbf24', '#f87171', '#f8fafc', '#92400e'];
+
+    const FURNITURE_CATALOG = {
+      living: [
+        { type: 'sofa_single', label: 'Sofa đơn', color: '#f472b6' },
+        { type: 'sofa_double', label: 'Sofa đôi', color: '#c084fc' },
+        { type: 'sofa_l', label: 'Sofa chữ L', color: '#a78bfa' },
+        { type: 'coffee_table', label: 'Bàn trà', color: '#d97706' },
+        { type: 'tv_stand', label: 'Kệ tivi', color: '#92400e' },
+        { type: 'tv', label: 'Tivi', color: '#1e293b' },
+        { type: 'rug', label: 'Thảm sàn', color: '#fbcfe8' },
+        { type: 'lamp_floor', label: 'Đèn đứng', color: '#fde047' },
+        { type: 'wall_art', label: 'Tranh treo', color: '#38bdf8' },
+        { type: 'clock', label: 'Đồng hồ', color: '#f8fafc' },
+        { type: 'bookshelf', label: 'Kệ sách', color: '#b45309' },
+        { type: 'cabinet', label: 'Tủ trang trí', color: '#e9d5ff' },
+      ],
+      bedroom: [
+        { type: 'bed_single', label: 'Giường đơn', color: '#f9a8d4' },
+        { type: 'bed_double', label: 'Giường đôi', color: '#c4b5fd' },
+        { type: 'pillow', label: 'Gối & chăn', color: '#fff1f2' },
+        { type: 'wardrobe', label: 'Tủ quần áo', color: '#ddd6fe' },
+        { type: 'vanity', label: 'Bàn trang điểm', color: '#fbcfe8' },
+        { type: 'desk', label: 'Bàn học', color: '#fef3c7' },
+        { type: 'chair', label: 'Ghế', color: '#93c5fd' },
+        { type: 'night_lamp', label: 'Đèn ngủ', color: '#fde047' },
+        { type: 'mirror', label: 'Gương', color: '#bae6fd' },
+        { type: 'rug', label: 'Thảm', color: '#f5d0fe' },
+        { type: 'curtain', label: 'Rèm cửa', color: '#fda4af' },
+      ],
+      kitchen: [
+        { type: 'fridge', label: 'Tủ lạnh', color: '#e0f2fe' },
+        { type: 'stove', label: 'Bếp nấu', color: '#475569' },
+        { type: 'microwave', label: 'Lò vi sóng', color: '#f1f5f9' },
+        { type: 'kitchen_cab', label: 'Tủ bếp', color: '#fef3c7' },
+        { type: 'sink', label: 'Bồn rửa', color: '#cbd5e1' },
+        { type: 'dining_table', label: 'Bàn ăn', color: '#d97706' },
+        { type: 'chair', label: 'Ghế ăn', color: '#fbbf24' },
+        { type: 'shelf', label: 'Kệ đồ bếp', color: '#92400e' },
+      ],
+      bathroom: [
+        { type: 'toilet', label: 'Bồn cầu', color: '#ffffff' },
+        { type: 'basin', label: 'Bồn rửa mặt', color: '#e0f2fe' },
+        { type: 'mirror', label: 'Gương', color: '#bae6fd' },
+        { type: 'shower', label: 'Vòi sen', color: '#94a3b8' },
+        { type: 'bathtub', label: 'Bồn tắm', color: '#f0f9ff' },
+        { type: 'shelf', label: 'Kệ đồ', color: '#e2e8f0' },
+      ],
+      rooftop: [
+        { type: 'patio_set', label: 'Bàn ghế ngoài trời', color: '#fb923c' },
+        { type: 'swing', label: 'Xích đu', color: '#f472b6' },
+        { type: 'lounger', label: 'Ghế nằm', color: '#38bdf8' },
+        { type: 'string_lamp', label: 'Đèn trang trí', color: '#fde047' },
+        { type: 'plant', label: 'Chậu cây', color: '#4ade80' },
+        { type: 'parasol', label: 'Ô che nắng', color: '#fb7185' },
+      ],
+      garden: [
+        { type: 'tree', label: 'Cây xanh', color: '#22c55e' },
+        { type: 'flowers', label: 'Hoa', color: '#f472b6' },
+        { type: 'plant', label: 'Chậu cây', color: '#4ade80' },
+        { type: 'pond', label: 'Hồ cá', color: '#38bdf8' },
+        { type: 'fountain', label: 'Đài phun nước', color: '#bae6fd' },
+        { type: 'swing', label: 'Xích đu', color: '#c084fc' },
+        { type: 'bench', label: 'Ghế đá', color: '#cbd5e1' },
+        { type: 'fence', label: 'Hàng rào', color: '#fef3c7' },
+        { type: 'lamp_floor', label: 'Đèn sân vườn', color: '#fde047' },
+      ],
+    };
+
+    function FurnitureSVG({ type, color = '#f472b6' }) {
+      const s = '#475569';
+      switch (type) {
+        case 'sofa_single':
+          return <svg width="64" height="54" viewBox="0 0 64 54"><rect x="10" y="14" width="44" height="24" rx="10" fill={color} stroke={s} strokeWidth="2"/><rect x="6" y="24" width="52" height="16" rx="7" fill={color} stroke={s} strokeWidth="2"/></svg>;
+        case 'sofa_double':
+          return <svg width="96" height="56" viewBox="0 0 96 56"><rect x="12" y="12" width="72" height="26" rx="10" fill={color} stroke={s} strokeWidth="2"/><rect x="6" y="24" width="84" height="18" rx="8" fill={color} stroke={s} strokeWidth="2"/></svg>;
+        case 'sofa_l':
+          return <svg width="104" height="72" viewBox="0 0 104 72"><path d="M12 12 H88 V38 H44 V62 H12 Z" fill={color} stroke={s} strokeWidth="2" strokeLinejoin="round"/></svg>;
+        case 'bed_single':
+          return <svg width="86" height="62" viewBox="0 0 86 62"><rect x="8" y="12" width="70" height="42" rx="8" fill={color} stroke={s} strokeWidth="2"/><rect x="14" y="16" width="24" height="14" rx="5" fill="#fff"/><rect x="8" y="8" width="70" height="10" rx="4" fill="#92400e"/></svg>;
+        case 'bed_double':
+          return <svg width="112" height="66" viewBox="0 0 112 66"><rect x="8" y="12" width="96" height="46" rx="10" fill={color} stroke={s} strokeWidth="2"/><rect x="16" y="16" width="32" height="14" rx="5" fill="#fff"/><rect x="64" y="16" width="32" height="14" rx="5" fill="#fff"/><rect x="8" y="8" width="96" height="10" rx="4" fill="#92400e"/></svg>;
+        case 'tv':
+          return <svg width="90" height="58" viewBox="0 0 90 58"><rect x="6" y="6" width="78" height="42" rx="6" fill={color} stroke="#94a3b8" strokeWidth="3"/><rect x="38" y="48" width="14" height="6" fill="#64748b"/></svg>;
+        case 'rug':
+          return <svg width="118" height="58" viewBox="0 0 118 58"><ellipse cx="59" cy="29" rx="54" ry="24" fill={color} stroke="#fff" strokeWidth="3" strokeDasharray="6 4"/></svg>;
+        case 'lamp_floor':
+        case 'night_lamp':
+          return <svg width="42" height="72" viewBox="0 0 42 72"><polygon points="8,32 34,32 28,10 14,10" fill={color} stroke={s} strokeWidth="2"/><rect x="19" y="32" width="4" height="30" fill="#64748b"/><ellipse cx="21" cy="64" rx="12" ry="4" fill="#475569"/></svg>;
+        case 'fridge':
+          return <svg width="56" height="86" viewBox="0 0 56 86"><rect x="8" y="6" width="40" height="74" rx="8" fill={color} stroke={s} strokeWidth="2"/><line x1="8" y1="34" x2="48" y2="34" stroke={s} strokeWidth="2"/><line x1="39" y1="16" x2="39" y2="28" stroke={s} strokeWidth="2.5"/><line x1="39" y1="42" x2="39" y2="58" stroke={s} strokeWidth="2.5"/></svg>;
+        case 'bathtub':
+          return <svg width="96" height="56" viewBox="0 0 96 56"><rect x="8" y="14" width="80" height="34" rx="14" fill={color} stroke="#0284c7" strokeWidth="2.5"/><rect x="16" y="20" width="64" height="18" rx="8" fill="#7dd3fc" opacity="0.65"/></svg>;
+        case 'toilet':
+          return <svg width="46" height="62" viewBox="0 0 46 62"><rect x="10" y="6" width="26" height="22" rx="5" fill={color} stroke={s} strokeWidth="2"/><ellipse cx="23" cy="40" rx="15" ry="14" fill={color} stroke={s} strokeWidth="2"/></svg>;
+        case 'plant':
+          return <svg width="48" height="66" viewBox="0 0 48 66"><polygon points="12,40 36,40 32,60 16,60" fill="#d97706" stroke={s} strokeWidth="1.5"/><circle cx="24" cy="26" r="14" fill={color}/><circle cx="16" cy="30" r="9" fill="#4ade80"/><circle cx="32" cy="30" r="9" fill="#4ade80"/></svg>;
+        case 'tree':
+          return <svg width="82" height="98" viewBox="0 0 82 98"><rect x="33" y="52" width="16" height="38" rx="4" fill="#92400e"/><circle cx="41" cy="38" r="28" fill={color}/><circle cx="24" cy="46" r="16" fill="#22c55e"/><circle cx="58" cy="46" r="16" fill="#22c55e"/></svg>;
+        case 'flowers':
+          return <svg width="70" height="48" viewBox="0 0 70 48"><circle cx="18" cy="24" r="9" fill={color}/><circle cx="18" cy="24" r="3" fill="#fef08a"/><circle cx="36" cy="18" r="9" fill="#c4b5fd"/><circle cx="36" cy="18" r="3" fill="#fef08a"/><circle cx="54" cy="26" r="9" fill="#fde047"/><circle cx="54" cy="26" r="3" fill="#fb7185"/></svg>;
+        case 'pond':
+          return <svg width="110" height="64" viewBox="0 0 110 64"><ellipse cx="55" cy="32" rx="48" ry="24" fill={color} stroke="#94a3b8" strokeWidth="4"/><ellipse cx="44" cy="28" rx="7" ry="4" fill="#fb923c"/><ellipse cx="66" cy="36" rx="6" ry="3.5" fill="#f43f5e"/></svg>;
+        case 'fountain':
+          return <svg width="82" height="76" viewBox="0 0 82 76"><ellipse cx="41" cy="56" rx="34" ry="12" fill={color} stroke={s} strokeWidth="2"/><rect x="35" y="28" width="12" height="28" rx="4" fill="#e2e8f0" stroke={s} strokeWidth="1.5"/><path d="M41 28 Q24 14 20 44" fill="none" stroke="#38bdf8" strokeWidth="2.5"/><path d="M41 28 Q58 14 62 44" fill="none" stroke="#38bdf8" strokeWidth="2.5"/></svg>;
+        case 'fence':
+          return <svg width="112" height="44" viewBox="0 0 112 44"><rect x="4" y="18" width="104" height="6" fill={color} stroke={s} strokeWidth="1.5"/><rect x="4" y="30" width="104" height="6" fill={color} stroke={s} strokeWidth="1.5"/>{[14,34,54,74,94].map(x => <rect key={x} x={x} y="6" width="10" height="34" rx="2" fill={color} stroke={s} strokeWidth="1.5"/>)}</svg>;
+        default:
+          return <svg width="62" height="54" viewBox="0 0 62 54"><rect x="8" y="10" width="46" height="34" rx="8" fill={color} stroke={s} strokeWidth="2"/></svg>;
+      }
+    }
+
+    const GENDERS = [['female', '♀ Nữ'], ['male', '♂ Nam'], ['nonbinary', '⚧ Phi nhị giới']];
     const HAIR_STYLES = [
       ['short', 'Ngắn'], ['long', 'Dài'], ['shoulder', 'Ngang vai'], ['layer', 'Layer'],
       ['bob', 'Bob'], ['mullet', 'Mullet'], ['curly', 'Xoăn'], ['wavy', 'Uốn sóng'],
@@ -84,8 +208,6 @@
       '#1e1b18', '#6b4226', '#d97706', '#f1f5f9', '#f472b6', '#38bdf8', '#a78bfa',
       '#fbcfe8', '#bae6fd', '#ddd6fe', '#bbf7d0', '#fed7aa', '#fef08a',
     ];
-
-    // 2. HỆ THỐNG TRANG PHỤC (Phong cách + Mùa + Phối riêng)
     const OUTFIT_STYLES = [
       ['hoodie', 'Hoodie'], ['dress', 'Váy'], ['shirt', 'Sơ mi'], ['tee_pants', 'Áo thun + quần'],
       ['jacket', 'Áo khoác'], ['pajamas', 'Pijama'], ['babydoll', 'Babydoll'], ['oversized_knit', 'Len rộng'],
@@ -100,8 +222,6 @@
     const SOCK_STYLES = [
       ['none', 'Không tất'], ['ankle', 'Tất ngắn'], ['crew', 'Tất cổ cao'], ['thigh', 'Tất đùi'],
     ];
-
-    // 3. HỆ THỐNG BIỂU CẢM
     const EXPRESSIONS = [
       { id: 'happy', label: '😊 Vui vẻ' }, { id: 'grin', label: '😁 Cười tươi' }, { id: 'closed_smile', label: '😌 Nhắm mắt' },
       { id: 'shy', label: '😳 Ngại ngùng' }, { id: 'blush', label: '🥰 Đỏ mặt' }, { id: 'embarrassed', label: '🫣 Xấu hổ' },
@@ -112,8 +232,6 @@
       { id: 'clingy', label: '🥺 Làm nũng' }, { id: 'mischievous', label: '😏 Tinh nghịch' }, { id: 'confident', label: '😎 Tự tin' },
       { id: 'cry', label: '😭 Khóc dễ thương' }, { id: 'smug', label: '😈 Cười gian' }, { id: 'love', label: '😍 Thả tim' },
     ];
-
-    // 4. HỆ THỐNG HÀNH ĐỘNG & TƯ THẾ
     const POSES = [
       { id: 'stand', label: 'Đứng' }, { id: 'wave', label: 'Vẫy tay chào' }, { id: 'jump', label: 'Nhảy vui vẻ' },
       { id: 'hop', label: 'Nhún nhảy' }, { id: 'sit', label: 'Ngồi' }, { id: 'sleep', label: 'Nằm ngủ' },
@@ -123,8 +241,6 @@
       { id: 'clap', label: 'Vỗ tay' }, { id: 'photo_pose', label: 'Chụp ảnh' }, { id: 'hold_hand', label: 'Nắm tay' },
       { id: 'high_five', label: 'High-five' }, { id: 'shoulder_hug', label: 'Ôm vai' },
     ];
-
-    // 5. PHỤ KIỆN & VẬT NUÔI
     const ACCESSORIES = [
       ['none', 'Không'], ['glasses', '👓 Kính mắt'], ['sunglasses', '🕶️ Kính râm'],
       ['beanie', '🧶 Mũ len'], ['cap', '🧢 Lưỡi trai'], ['bunny_hat', '🐰 Mũ tai thỏ'],
@@ -136,7 +252,6 @@
       ['none', 'Không thú cưng'], ['bear', '🧸 Gấu bông'], ['cat', '🐱 Mèo mini'],
       ['dog', '🐶 Chó mini'], ['rabbit', '🐰 Thỏ mini'], ['fox', '🦊 Cáo mini'],
     ];
-
     const SKIN_COLORS = ['#ffe8d6', '#f9d5b8', '#f1c27d', '#e0ac69', '#8d5524'];
     const OUTFIT_COLORS = ['#a78bfa', '#f472b6', '#38bdf8', '#4ade80', '#fbbf24', '#f87171', '#334155', '#fda4af', '#c4b5fd'];
     const BOTTOM_COLORS = ['#334155', '#1e3a8a', '#f3e8ff', '#fbcfe8', '#78350f', '#0f172a', '#e2e8f0'];
@@ -155,8 +270,8 @@
     };
 
     const SEED_PROFILES = [
-      { id: 'mochi.cute', email: 'mochi@chibi.vn', name: 'Mochi', bio: 'Thích cà phê sữa', follows: ['yuki.chibi'], room_id: 'cafe', x: 24, y: 62, bubble: 'Hôm nay đi chơi nha~', avatar: { ...DEFAULT_AVATAR, gender: 'female', hairStyle: 'buns', hairAcc: 'bow', hairColor: '#6b4226', outfitStyle: 'babydoll', outfitColor: '#f472b6', pet: 'cat', expression: 'love' } },
-      { id: 'yuki.chibi', email: 'yuki@chibi.vn', name: 'Yuki', bio: 'Chibi creator', follows: ['mochi.cute'], room_id: 'cafe', x: 65, y: 62, bubble: 'Tớ mới đổi outfit!', avatar: { ...DEFAULT_AVATAR, gender: 'female', hairStyle: 'wavy', hairColor: '#f1f5f9', eyeColor: '#2563eb', outfitStyle: 'cardigan', outfitColor: '#38bdf8', accessory: 'glasses', pet: 'rabbit', expression: 'wink' } },
+      { id: 'mochi.cute', email: 'mochi@chibi.vn', name: 'Mochi', bio: 'Thích cà phê sữa', follows: ['yuki.chibi'], room_id: 'cafe', x: 24, y: 62, bubble: 'Hôm nay đi chơi nha~', home_data: EMPTY_HOME, avatar: { ...DEFAULT_AVATAR, gender: 'female', hairStyle: 'buns', hairAcc: 'bow', hairColor: '#6b4226', outfitStyle: 'babydoll', outfitColor: '#f472b6', pet: 'cat', expression: 'love' } },
+      { id: 'yuki.chibi', email: 'yuki@chibi.vn', name: 'Yuki', bio: 'Chibi creator', follows: ['mochi.cute'], room_id: 'cafe', x: 65, y: 62, bubble: 'Tớ mới đổi outfit!', home_data: EMPTY_HOME, avatar: { ...DEFAULT_AVATAR, gender: 'female', hairStyle: 'wavy', hairColor: '#f1f5f9', eyeColor: '#2563eb', outfitStyle: 'cardigan', outfitColor: '#38bdf8', accessory: 'glasses', pet: 'rabbit', expression: 'wink' } },
     ];
 
     function RoomBackdrop({ roomId }) {
@@ -242,11 +357,7 @@
     function PetSprite({ pet = 'none', size = 28 }) {
       if (!pet || pet === 'none') return null;
       const map = { bear: '🧸', cat: '🐱', dog: '🐶', rabbit: '🐰', fox: '🦊' };
-      return (
-        <span className="anim-pet select-none pointer-events-none" style={{ fontSize: size, lineHeight: 1 }}>
-          {map[pet] || '🐾'}
-        </span>
-      );
+      return <span className="anim-pet select-none pointer-events-none" style={{ fontSize: size, lineHeight: 1 }}>{map[pet] || '🐾'}</span>;
     }
 
     function ChibiAvatar({ cfg = DEFAULT_AVATAR, size = 100 }) {
@@ -257,7 +368,6 @@
         shoeStyle = 'sneaker', shoeColor = '#ffffff', sockStyle = 'crew',
         accessory = 'none', expression = 'happy', pose = 'stand',
       } = cfg;
-
       const isSit = pose === 'sit', isSleep = pose === 'sleep';
       const isJump = pose === 'jump', isHop = pose === 'hop' || pose === 'run';
       const isWalk = pose === 'walk', isDance = pose === 'dance', isClap = pose === 'clap';
@@ -265,7 +375,6 @@
       const isChin = pose === 'chin', isCrossed = pose === 'crossed';
       const isHeartHand = pose === 'heart_hand' || pose === 'blow_kiss';
       const isHugPlush = pose === 'hug_plush' || pose === 'shoulder_hug' || pose === 'hold_hand';
-
       const animClass = isDance ? 'anim-dance' : isClap ? 'anim-clap' : (isJump || isHop) ? 'anim-hop' : isWalk ? 'anim-bounce' : '';
       const isDressLike = ['dress', 'babydoll', 'pleated_set', 'kimono', 'yukata', 'princess_gown', 'ulzzang', 'anime_uniform'].includes(outfitStyle);
       const isClosedEye = ['closed_smile', 'sleepy', 'yawn'].includes(expression);
@@ -275,8 +384,6 @@
       return (
         <svg width={size} height={size * 1.25} viewBox="0 0 120 150" className={animClass}>
           <ellipse cx="60" cy={isSleep ? 124 : isSit ? 132 : 138} rx={isSleep ? 42 : 28} ry="7" fill="rgba(0,0,0,0.12)" />
-
-          {/* Phụ kiện sau lưng: Cánh thiên thần / Balo */}
           {accessory === 'wings' && (
             <g opacity="0.92">
               <path d="M40 94 Q6 64 16 106 Q28 112 42 104 Z" fill="#fff" stroke="#e9d5ff" strokeWidth="2" />
@@ -284,9 +391,7 @@
             </g>
           )}
           {accessory === 'backpack' && <rect x="40" y="84" width="40" height="32" rx="9" fill="#6366f1" opacity="0.85" />}
-
           <g transform={isSleep ? 'rotate(-75 60 112) translate(-18, 12)' : ''}>
-            {/* Kiểu tóc sau / dài */}
             {hairStyle === 'long' && <path d="M22 50 Q20 116 34 128 L86 128 Q100 116 98 50 Z" fill={hairColor} />}
             {hairStyle === 'shoulder' && <path d="M22 50 Q20 98 34 106 L86 106 Q100 98 98 50 Z" fill={hairColor} />}
             {hairStyle === 'layer' && <path d="M20 48 Q16 108 32 122 L52 106 L68 124 L88 120 Q104 104 100 48 Z" fill={hairColor} />}
@@ -300,8 +405,6 @@
             {hairStyle === 'ponytail' && <path d="M88 30 Q118 40 112 96 Q96 86 90 48 Z" fill={hairColor} />}
             {hairStyle === 'anime' && <path d="M18 48 Q14 108 32 124 L88 124 Q106 108 102 48 Z" fill={hairColor} />}
             {hairStyle === 'edgy' && <path d="M20 48 L12 88 L30 82 L90 82 L108 94 L100 48 Z" fill={hairColor} />}
-
-            {/* Chân + Tất + Giày */}
             {!isSit ? (
               <g>
                 <rect x="44" y="114" width="12" height="22" rx="6" fill={bottomColor} />
@@ -316,13 +419,8 @@
                 <ellipse cx="70" cy="136" rx="8.5" ry={shoeStyle === 'boots' ? '7' : '5'} fill={shoeColor} stroke="#cbd5e1" strokeWidth="1.5" />
               </g>
             ) : (
-              <g>
-                <ellipse cx="46" cy="126" rx="14" ry="8" fill={bottomColor} />
-                <ellipse cx="74" cy="126" rx="14" ry="8" fill={bottomColor} />
-              </g>
+              <g><ellipse cx="46" cy="126" rx="14" ry="8" fill={bottomColor} /><ellipse cx="74" cy="126" rx="14" ry="8" fill={bottomColor} /></g>
             )}
-
-            {/* Trang phục */}
             {isDressLike ? (
               <path d={outfitStyle === 'princess_gown' ? 'M38 84 L82 84 L102 126 L18 126 Z' : 'M40 84 L80 84 L92 120 L28 120 Z'} fill={outfitColor} />
             ) : (
@@ -336,51 +434,30 @@
             {outfitStyle === 'tet' && <circle cx="60" cy="98" r="5" fill="#fde047" />}
             {outfitStyle === 'princess_gown' && <path d="M32 118 Q60 128 88 118" fill="none" stroke="#fde047" strokeWidth="3" />}
             {outfitStyle === 'plush_suit' && <><circle cx="44" cy="84" r="7" fill={outfitColor} /><circle cx="76" cy="84" r="7" fill={outfitColor} /></>}
-
-            {/* Tay & Hành động */}
             {isCrossed ? (
               <rect x="36" y="92" width="48" height="13" rx="6.5" fill={outfitColor} stroke="rgba(0,0,0,0.08)" />
             ) : isHugPlush ? (
-              <g>
-                <rect x="34" y="92" width="52" height="13" rx="6.5" fill={outfitColor} />
-                {pose === 'hug_plush' && <text x="51" y="106" fontSize="18">🧸</text>}
-              </g>
+              <g><rect x="34" y="92" width="52" height="13" rx="6.5" fill={outfitColor} />{pose === 'hug_plush' && <text x="51" y="106" fontSize="18">🧸</text>}</g>
             ) : (
               <>
                 <rect x="26" y="88" width="14" height="26" rx="7" fill={outfitColor} transform={isHeartHand ? 'rotate(-35 33 88)' : 'rotate(15 33 88)'} />
                 <g className={isWave ? 'anim-wave' : ''}>
-                  <rect
-                    x={isChin ? '70' : isWave ? '80' : '80'}
-                    y={isChin ? '72' : isWave ? '64' : '88'}
-                    width="14" height="26" rx="7" fill={outfitColor}
-                    transform={isChin ? 'rotate(-55 77 72)' : isWave ? 'rotate(-45 87 88)' : isHeartHand ? 'rotate(35 87 88)' : 'rotate(-15 87 88)'}
-                  />
+                  <rect x={isChin ? '70' : '80'} y={isChin ? '72' : isWave ? '64' : '88'} width="14" height="26" rx="7" fill={outfitColor}
+                    transform={isChin ? 'rotate(-55 77 72)' : isWave ? 'rotate(-45 87 88)' : isHeartHand ? 'rotate(35 87 88)' : 'rotate(-15 87 88)'} />
                 </g>
               </>
             )}
-
-            {/* Túi xách / Ô */}
             {accessory === 'bag' && <rect x="82" y="102" width="16" height="16" rx="4" fill="#f472b6" />}
             {accessory === 'umbrella' && <g><line x1="96" y1="54" x2="96" y2="122" stroke="#64748b" strokeWidth="3" /><path d="M74 66 Q96 38 118 66 Z" fill="#38bdf8" /></g>}
-
-            {/* Đầu & Má hồng */}
             <rect x="22" y="22" width="76" height="68" rx="34" fill={skinColor} stroke="rgba(0,0,0,0.06)" strokeWidth="2" />
             <ellipse cx="36" cy="68" rx="7.5" ry="4.5" fill="#fb7185" opacity={['shy', 'blush', 'embarrassed', 'love', 'clingy'].includes(expression) ? '0.78' : '0.3'} />
             <ellipse cx="84" cy="68" rx="7.5" ry="4.5" fill="#fb7185" opacity={['shy', 'blush', 'embarrassed', 'love', 'clingy'].includes(expression) ? '0.78' : '0.3'} />
-
-            {/* Khuyên tai / Vòng cổ */}
             {accessory === 'earrings' && <><circle cx="22" cy="70" r="3.5" fill="#38bdf8" /><circle cx="98" cy="70" r="3.5" fill="#38bdf8" /></>}
             {accessory === 'necklace' && <path d="M44 86 Q60 96 76 86" fill="none" stroke="#fbbf24" strokeWidth="3" />}
-
-            {/* Mắt & Biểu cảm */}
             {isClosedEye ? (
               <g stroke="#334155" strokeWidth="2.6" fill="none" strokeLinecap="round"><path d="M38 58 Q44 63 50 58" /><path d="M70 58 Q76 63 82 58" /></g>
             ) : expression === 'wink' ? (
-              <g>
-                <ellipse cx="44" cy="58" rx="6.5" ry="7" fill={eyeColor} />
-                <circle cx="46" cy="55" r="2.2" fill="#fff" />
-                <path d="M70 58 Q76 53 82 58" stroke="#334155" strokeWidth="2.8" fill="none" strokeLinecap="round" />
-              </g>
+              <g><ellipse cx="44" cy="58" rx="6.5" ry="7" fill={eyeColor} /><circle cx="46" cy="55" r="2.2" fill="#fff" /><path d="M70 58 Q76 53 82 58" stroke="#334155" strokeWidth="2.8" fill="none" strokeLinecap="round" /></g>
             ) : expression === 'love' || expression === 'clingy' ? (
               <g fill="#f43f5e" className="anim-heart"><path d="M44 64 L37 57 A4.5 4.5 0 0 1 44 51 A4.5 4.5 0 0 1 51 57 Z" /><path d="M76 64 L69 57 A4.5 4.5 0 0 1 76 51 A4.5 4.5 0 0 1 83 57 Z" /></g>
             ) : isHappyEye ? (
@@ -394,8 +471,6 @@
                 {isSadEye && <g stroke={hairColor} strokeWidth="2.2" strokeLinecap="round"><line x1="36" y1="49" x2="50" y2="45" /><line x1="84" y1="49" x2="70" y2="45" /></g>}
               </g>
             )}
-
-            {/* Lông mày & Miệng */}
             {expression === 'angry' && <g stroke={hairColor} strokeWidth="3" strokeLinecap="round"><line x1="36" y1="45" x2="50" y2="49" /><line x1="84" y1="45" x2="70" y2="49" /></g>}
             {(expression === 'happy' || expression === 'grin' || expression === 'love' || expression === 'closed_smile') && <path d="M52 71 Q60 80 68 71" fill="none" stroke="#be123c" strokeWidth="2.5" strokeLinecap="round" />}
             {(expression === 'shy' || expression === 'blush' || expression === 'embarrassed' || expression === 'sleepy' || expression === 'blank') && <path d="M55 72 Q60 75 65 72" fill="none" stroke="#be123c" strokeWidth="2" strokeLinecap="round" />}
@@ -404,8 +479,6 @@
             {expression === 'pout' && <path d="M56 74 Q60 71 64 74" fill="none" stroke="#be123c" strokeWidth="2.5" strokeLinecap="round" />}
             {(expression === 'mischievous' || expression === 'smug' || expression === 'confident') && <path d="M53 74 Q62 79 69 69" fill="none" stroke="#be123c" strokeWidth="2.5" strokeLinecap="round" />}
             {(expression === 'angry' || expression === 'sad' || expression === 'disappointed' || expression === 'confused' || expression === 'cry') && <path d="M53 76 Q60 70 67 76" fill="none" stroke="#be123c" strokeWidth="2.5" strokeLinecap="round" />}
-
-            {/* Tóc mái */}
             {bangStyle === 'blunt' && <path d="M20 48 Q22 14 60 14 Q98 14 100 48 L20 48 Z" fill={hairColor} />}
             {bangStyle === 'wispy' && <path d="M20 48 Q22 14 60 14 Q98 14 100 48 Q84 36 72 46 Q60 32 48 46 Q36 36 20 48 Z" fill={hairColor} />}
             {bangStyle === 'curtain' && <path d="M20 48 Q22 14 60 14 Q98 14 100 48 L74 36 L60 54 L46 36 Z" fill={hairColor} />}
@@ -413,14 +486,10 @@
             {bangStyle === 'none' && <path d="M22 44 Q24 14 60 14 Q96 14 98 44 Q60 22 22 44 Z" fill={hairColor} />}
             {hairStyle === 'spiky' && <path d="M30 22 L42 6 L54 20 L66 4 L78 20 L90 10 L92 26 Z" fill={hairColor} />}
             {hairStyle === 'chibi' && <circle cx="60" cy="18" r="10" fill={hairColor} />}
-
-            {/* Phụ kiện tóc */}
             {hairAcc === 'bow' && <g fill="#f472b6" transform="translate(76, 16) rotate(18)"><ellipse cx="-8" cy="0" rx="8" ry="5" /><ellipse cx="8" cy="0" rx="8" ry="5" /><circle cx="0" cy="0" r="3.5" fill="#fbcfe8" /></g>}
             {hairAcc === 'clip' && <rect x="34" y="34" width="14" height="5" rx="2.5" fill="#fbbf24" transform="rotate(-18 34 34)" />}
             {hairAcc === 'headband' && <path d="M24 38 Q60 10 96 38" fill="none" stroke="#f472b6" strokeWidth="5" strokeLinecap="round" />}
             {hairAcc === 'catears' && <g fill={hairColor}><polygon points="28,28 24,6 44,18" /><polygon points="92,28 96,6 76,18" /></g>}
-
-            {/* Phụ kiện đầu / mặt */}
             {accessory === 'glasses' && <g fill="none" stroke="#334155" strokeWidth="2.5"><circle cx="44" cy="58" r="11" /><circle cx="76" cy="58" r="11" /><line x1="55" y1="58" x2="65" y2="58" /></g>}
             {accessory === 'sunglasses' && <g fill="#0f172a"><rect x="32" y="50" width="24" height="14" rx="4" /><rect x="64" y="50" width="24" height="14" rx="4" /><line x1="56" y1="56" x2="64" y2="56" stroke="#0f172a" strokeWidth="3" /></g>}
             {accessory === 'beanie' && <path d="M22 44 Q60 2 98 44 Z" fill="#ec4899" />}
@@ -430,7 +499,6 @@
             {accessory === 'cat_ears' && <g fill="#f9a8d4"><polygon points="28,28 24,6 44,18" /><polygon points="92,28 96,6 76,18" /></g>}
             {accessory === 'bunny_ears' && <g fill="#fff" stroke="#f472b6" strokeWidth="2"><ellipse cx="38" cy="14" rx="6.5" ry="17" /><ellipse cx="82" cy="14" rx="6.5" ry="17" /></g>}
           </g>
-
           {isHeartHand && <text x="86" y="42" fill="#f43f5e" fontSize="14" className="anim-heart">💕</text>}
           {(isSleep || expression === 'sleepy' || expression === 'yawn') && <text x="86" y="24" fill="#6d28d9" fontSize="13" fontWeight="900">zZz</text>}
         </svg>
@@ -453,6 +521,11 @@
       const [searchQuery, setSearchQuery] = useState('');
       const [followFilter, setFollowFilter] = useState('all');
 
+      const [spaceZoom, setSpaceZoom] = useState(1);
+      const [spacePan, setSpacePan] = useState({ x: 0, y: 0 });
+      const [onlineIds, setOnlineIds] = useState(() => new Set());
+      const panRef = useRef(null);
+
       const [groups, setGroups] = useState(() => JSON.parse(localStorage.getItem('cbv_demo_groups') || '[]'));
       const [newGroupName, setNewGroupName] = useState('');
       const [selectedGroupMembers, setSelectedGroupMembers] = useState([]);
@@ -461,6 +534,23 @@
       const [messages, setMessages] = useState([]);
       const [draftMsg, setDraftMsg] = useState('');
       const [chatDrawerOpen, setChatDrawerOpen] = useState(false);
+      const [unreadCount, setUnreadCount] = useState(0);
+      const [msgNotices, setMsgNotices] = useState([]);
+      const [showScrollBottom, setShowScrollBottom] = useState(false);
+      const msgListRef = useRef(null);
+      const nearBottomRef = useRef(true);
+      const lastNoticeAtRef = useRef(0);
+
+      const [viewingProfile, setViewingProfile] = useState(null);
+      const [homeRoomId, setHomeRoomId] = useState('living');
+      const [showFurniture, setShowFurniture] = useState(false);
+      const [homeData, setHomeData] = useState(EMPTY_HOME);
+      const [homeHistory, setHomeHistory] = useState({ past: [], future: [] });
+      const [selectedItemId, setSelectedItemId] = useState(null);
+      const [visitTarget, setVisitTarget] = useState(null);
+      const furnDragRef = useRef(null);
+      const homeStageRef = useRef(null);
+
       const [toasts, setToasts] = useState([]);
       const [previewAction, setPreviewAction] = useState(null);
       const draggingRef = useRef(null);
@@ -470,6 +560,46 @@
         const id = Date.now() + Math.random();
         setToasts(p => [{ id, text }, ...p.slice(0, 2)]);
         setTimeout(() => setToasts(p => p.filter(t => t.id !== id)), 3000);
+      };
+
+      const pushMsgNotice = (msg) => {
+        const now = Date.now();
+        if (now - lastNoticeAtRef.current < 1200) return;
+        lastNoticeAtRef.current = now;
+        const sender = profiles.find(u => u.id === msg.sender_id);
+        let groupTitle = '';
+        if (msg.chat_key?.startsWith('group:')) {
+          const gid = msg.chat_key.replace('group:', '');
+          const g = groups.find(x => x.id === gid);
+          if (g) groupTitle = g.name;
+        }
+        const id = now + Math.random();
+        setMsgNotices(p => [{ id, senderName: msg.sender_name || msg.sender_id, groupTitle, text: (msg.text || '').slice(0, 60), avatar: sender?.avatar || DEFAULT_AVATAR }, ...p.slice(0, 1)]);
+        setTimeout(() => setMsgNotices(p => p.filter(n => n.id !== id)), 4200);
+      };
+
+      const scrollToBottom = (smooth = true) => {
+        const el = msgListRef.current;
+        if (!el) return;
+        el.scrollTo({ top: el.scrollHeight, behavior: smooth ? 'smooth' : 'auto' });
+        setShowScrollBottom(false);
+        nearBottomRef.current = true;
+      };
+
+      const handleMsgScroll = () => {
+        const el = msgListRef.current;
+        if (!el) return;
+        const dist = el.scrollHeight - el.scrollTop - el.clientHeight;
+        const isNear = dist < 64;
+        nearBottomRef.current = isNear;
+        setShowScrollBottom(!isNear);
+      };
+
+      const loadLocalHome = (uid) => {
+        try {
+          const raw = localStorage.getItem(`cbv_home_${uid}`);
+          return raw ? { ...EMPTY_HOME, ...JSON.parse(raw) } : { ...EMPTY_HOME };
+        } catch { return { ...EMPTY_HOME }; }
       };
 
       const fetchAllProfiles = async () => {
@@ -482,10 +612,14 @@
         if (!sb) {
           const map = JSON.parse(localStorage.getItem('cbv_demo_msgs') || '{}');
           setMessages(map[key] || []);
+          setTimeout(() => scrollToBottom(false), 30);
           return;
         }
-        const { data } = await sb.from('messages').select('*').eq('chat_key', key).order('id', { ascending: true }).limit(80);
-        if (data) setMessages(data);
+        const { data } = await sb.from('messages').select('*').eq('chat_key', key).order('id', { ascending: false }).limit(80);
+        if (data) {
+          setMessages([...data].reverse());
+          setTimeout(() => scrollToBottom(false), 30);
+        }
       };
 
       useEffect(() => {
@@ -494,12 +628,25 @@
           const { data: { session } } = await sb.auth.getSession();
           if (session?.user) {
             const { data } = await sb.from('profiles').select('*').eq('auth_user_id', session.user.id).maybeSingle();
-            if (data) { setMe(data); setEditIdInput(data.id); }
+            if (data) {
+              setMe(data);
+              setEditIdInput(data.id);
+              const h = data.home_data && typeof data.home_data === 'object' ? { ...EMPTY_HOME, ...data.home_data } : loadLocalHome(data.id);
+              setHomeData(h);
+            }
           }
           fetchAllProfiles();
         })();
 
-        const ch = sb.channel('chibiverse-realtime')
+        const ch = sb.channel('chibiverse-realtime', {
+          config: { presence: { key: me?.id || `guest-${Math.random().toString(36).slice(2, 7)}` } },
+        })
+          .on('presence', { event: 'sync' }, () => {
+            const state = ch.presenceState();
+            const ids = new Set();
+            Object.values(state).forEach(arr => arr.forEach(item => { if (item?.user_id) ids.add(item.user_id); }));
+            setOnlineIds(ids);
+          })
           .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, (payload) => {
             fetchAllProfiles();
             if (payload.new && me && payload.new.auth_user_id === me.auth_user_id) {
@@ -507,19 +654,38 @@
             }
           })
           .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, (payload) => {
+            const msg = payload.new;
             const key = `${activeChat.type}:${activeChat.targetId}`;
-            if (payload.new?.chat_key === key) {
-              setMessages(prev => prev.some(m => m.id === payload.new.id) ? prev : [...prev, payload.new]);
+            if (msg?.chat_key === key) {
+              setMessages(prev => prev.some(m => m.id === msg.id) ? prev : [...prev, msg]);
+              if (nearBottomRef.current) setTimeout(() => scrollToBottom(true), 30);
+            }
+            if (me && msg?.sender_id !== me.id) {
+              if (!chatDrawerOpen || msg?.chat_key !== key) {
+                setUnreadCount(c => c + 1);
+                pushMsgNotice(msg);
+              }
             }
           })
-          .subscribe();
+          .subscribe(async (status) => {
+            if (status === 'SUBSCRIBED' && me?.id) {
+              await ch.track({ user_id: me.id, online_at: new Date().toISOString() });
+            }
+          });
 
         return () => { sb.removeChannel(ch); };
-      }, [me?.auth_user_id, activeChat.type, activeChat.targetId]);
+      }, [me?.auth_user_id, me?.id, activeChat.type, activeChat.targetId, chatDrawerOpen]);
 
       useEffect(() => {
         fetchMessages(`${activeChat.type}:${activeChat.targetId}`);
       }, [activeChat.type, activeChat.targetId, me?.id]);
+
+      useEffect(() => {
+        if (chatDrawerOpen) {
+          setUnreadCount(0);
+          setTimeout(() => scrollToBottom(false), 50);
+        }
+      }, [chatDrawerOpen]);
 
       useEffect(() => {
         if (!sb) localStorage.setItem('cbv_demo_profiles', JSON.stringify(profiles));
@@ -540,15 +706,15 @@
           const existing = profiles.find(p => p.id === id || p.email === email);
           if (authForm.mode === 'login') {
             if (!existing) { setAuthError('Chế độ Demo: hãy đăng ký hoặc bấm Vào nhanh.'); return; }
-            setMe(existing); setEditIdInput(existing.id); return;
+            setMe(existing); setEditIdInput(existing.id); setHomeData(loadLocalHome(existing.id)); return;
           }
           const created = {
             id, email, name: authForm.name.trim() || id, bio: 'Demo user',
             follows: ['mochi.cute'], room_id: 'cafe', x: 45, y: 65, bubble: 'Xin chào!',
-            avatar: { ...DEFAULT_AVATAR, gender: authForm.gender },
+            home_data: EMPTY_HOME, avatar: { ...DEFAULT_AVATAR, gender: authForm.gender },
           };
           setProfiles(p => [...p.filter(x => x.id !== id), created]);
-          setMe(created); setEditIdInput(created.id);
+          setMe(created); setEditIdInput(created.id); setHomeData(EMPTY_HOME);
           return;
         }
 
@@ -556,7 +722,10 @@
           const { data, error } = await sb.auth.signInWithPassword({ email, password });
           if (error) { setAuthError(error.message); return; }
           const { data: prof } = await sb.from('profiles').select('*').eq('auth_user_id', data.user.id).maybeSingle();
-          if (prof) { setMe(prof); setEditIdInput(prof.id); }
+          if (prof) {
+            setMe(prof); setEditIdInput(prof.id);
+            setHomeData(prof.home_data ? { ...EMPTY_HOME, ...prof.home_data } : loadLocalHome(prof.id));
+          }
           fetchAllProfiles();
           return;
         }
@@ -571,19 +740,14 @@
         if (!data.user) { setAuthError('Hãy kiểm tra Gmail để xác nhận tài khoản rồi đăng nhập.'); return; }
 
         const newProf = {
-          id: customId,
-          auth_user_id: data.user.id,
-          email,
-          name: authForm.name.trim() || customId,
-          bio: 'Thành viên ChibiVerse',
-          follows: [],
-          room_id: 'cafe',
-          x: 45, y: 65, bubble: 'Mới tham gia!',
-          avatar: { ...DEFAULT_AVATAR, gender: authForm.gender },
+          id: customId, auth_user_id: data.user.id, email,
+          name: authForm.name.trim() || customId, bio: 'Thành viên ChibiVerse',
+          follows: [], room_id: 'cafe', x: 45, y: 65, bubble: 'Mới tham gia!',
+          home_data: EMPTY_HOME, avatar: { ...DEFAULT_AVATAR, gender: authForm.gender },
         };
         const { error: insErr } = await sb.from('profiles').insert(newProf);
         if (insErr) { setAuthError(insErr.message); return; }
-        setMe(newProf); setEditIdInput(newProf.id);
+        setMe(newProf); setEditIdInput(newProf.id); setHomeData(EMPTY_HOME);
         fetchAllProfiles();
       };
 
@@ -599,6 +763,57 @@
             updated_at: next.updated_at,
           }).eq('auth_user_id', me.auth_user_id);
         }
+      };
+
+      const commitHome = (next) => {
+        setHomeHistory(h => ({ past: [...h.past.slice(-24), homeData], future: [] }));
+        setHomeData(next);
+      };
+      const addFurniture = (tpl) => {
+        if (visitTarget) return;
+        const item = {
+          id: 'f_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          type: tpl.type, label: tpl.label, color: tpl.color,
+          x: 45 + (Math.random() * 14 - 7), y: 55 + (Math.random() * 12 - 6),
+          scale: 1, rotate: 0,
+        };
+        const list = [...(homeData[homeRoomId] || []), item];
+        commitHome({ ...homeData, [homeRoomId]: list });
+        setSelectedItemId(item.id);
+      };
+      const updateSelectedFurniture = (patch) => {
+        if (visitTarget || !selectedItemId) return;
+        const list = (homeData[homeRoomId] || []).map(it => it.id === selectedItemId ? { ...it, ...patch } : it);
+        commitHome({ ...homeData, [homeRoomId]: list });
+      };
+      const deleteSelectedFurniture = () => {
+        if (visitTarget || !selectedItemId) return;
+        const list = (homeData[homeRoomId] || []).filter(it => it.id !== selectedItemId);
+        commitHome({ ...homeData, [homeRoomId]: list });
+        setSelectedItemId(null);
+      };
+      const undoHome = () => {
+        if (visitTarget || !homeHistory.past.length) return;
+        const prev = homeHistory.past[homeHistory.past.length - 1];
+        setHomeHistory(h => ({ past: h.past.slice(0, -1), future: [homeData, ...h.future.slice(0, 24)] }));
+        setHomeData(prev);
+      };
+      const redoHome = () => {
+        if (visitTarget || !homeHistory.future.length) return;
+        const next = homeHistory.future[0];
+        setHomeHistory(h => ({ past: [...h.past.slice(-24), homeData], future: h.future.slice(1) }));
+        setHomeData(next);
+      };
+      const saveMyHome = async () => {
+        if (!me || visitTarget) return;
+        localStorage.setItem(`cbv_home_${me.id}`, JSON.stringify(homeData));
+        setMe(m => ({ ...m, home_data: homeData }));
+        setProfiles(p => p.map(u => u.id === me.id ? { ...u, home_data: homeData } : u));
+        if (sb) {
+          const { error } = await sb.from('profiles').update({ home_data: homeData, updated_at: new Date().toISOString() }).eq('auth_user_id', me.auth_user_id);
+          if (error) { pushToast('Đã lưu trên máy (thêm cột home_data JSONB trên Supabase để đồng bộ cloud)'); return; }
+        }
+        pushToast('Đã lưu thiết kế nhà của bạn!');
       };
 
       const handleRenameId = async (e) => {
@@ -654,36 +869,64 @@
           map[key] = nextList;
           localStorage.setItem('cbv_demo_msgs', JSON.stringify(map));
           setMessages(nextList);
+          setTimeout(() => scrollToBottom(true), 20);
           return;
         }
         await sb.from('messages').insert({ chat_key: key, sender_id: me.id, sender_name: me.name, text });
+        setTimeout(() => scrollToBottom(true), 30);
       };
 
       const triggerSocialAction = async (target, actionPose, label) => {
         if (!me) return;
-        const nextX = Math.min(86, Math.max(14, (target.x ?? 50) - 8));
+        const nextX = Math.min(92, Math.max(8, (target.x ?? 50) - 8));
         const nextY = target.y ?? 65;
         await saveMyProfile({ x: nextX, y: nextY, bubble: `${label} @${target.id}!`, avatar: { ...me.avatar, pose: actionPose } });
         pushToast(`Bạn đã ${label.toLowerCase()} với ${target.name}`);
       };
 
       const handlePointerMove = (e) => {
+        if (furnDragRef.current && homeStageRef.current && !visitTarget) {
+          const rect = homeStageRef.current.getBoundingClientRect();
+          const x = Math.min(94, Math.max(6, ((e.clientX - rect.left) / rect.width) * 100));
+          const y = Math.min(90, Math.max(12, ((e.clientY - rect.top) / rect.height) * 100));
+          setHomeData(prev => ({
+            ...prev,
+            [homeRoomId]: (prev[homeRoomId] || []).map(it => it.id === furnDragRef.current ? { ...it, x, y } : it),
+          }));
+          return;
+        }
+        if (panRef.current) {
+          const dx = e.clientX - panRef.current.sx;
+          const dy = e.clientY - panRef.current.sy;
+          setSpacePan({ x: Math.max(-280, Math.min(280, panRef.current.ox + dx)), y: Math.max(-180, Math.min(180, panRef.current.oy + dy)) });
+          return;
+        }
         if (!draggingRef.current || !stageRef.current || !me) return;
         const rect = stageRef.current.getBoundingClientRect();
-        const x = Math.min(90, Math.max(10, ((e.clientX - rect.left) / rect.width) * 100));
-        const y = Math.min(84, Math.max(26, ((e.clientY - rect.top) / rect.height) * 100));
+        const x = Math.min(96, Math.max(4, ((e.clientX - rect.left) / rect.width) * 100));
+        const y = Math.min(92, Math.max(18, ((e.clientY - rect.top) / rect.height) * 100));
         setMe(prev => ({ ...prev, x, y }));
         setProfiles(prev => prev.map(u => u.id === me.id ? { ...u, x, y } : u));
       };
 
       const handlePointerUp = async () => {
+        furnDragRef.current = null;
+        panRef.current = null;
         if (!draggingRef.current || !me) return;
         draggingRef.current = null;
         await saveMyProfile({ x: me.x, y: me.y, room_id: roomId });
       };
 
       const others = useMemo(() => profiles.filter(u => !me || u.id !== me.id), [profiles, me]);
-      const roomOthers = useMemo(() => others.filter(u => (u.room_id || 'cafe') === roomId), [others, roomId]);
+      const roomOthers = useMemo(() => {
+        return others.filter(u => {
+          const inRoom = (u.room_id || 'cafe') === roomId;
+          if (!inRoom) return false;
+          if (!sb) return true;
+          return onlineIds.has(u.id);
+        });
+      }, [others, roomId, onlineIds]);
+
       const filteredSearch = useMemo(() => {
         const q = normalizeId(searchQuery);
         const raw = searchQuery.trim().toLowerCase();
@@ -692,6 +935,9 @@
           return matchQ && (followFilter === 'all' || getRelation(u) === followFilter);
         });
       }, [others, searchQuery, followFilter, me]);
+
+      const openUserProfile = (u) => { setViewingProfile(u); setTab('user_profile'); };
+      const openVisitHome = (u) => { setVisitTarget(u); setHomeRoomId('living'); setSelectedItemId(null); setShowFurniture(false); setTab('home'); };
 
       if (!me) {
         return (
@@ -730,7 +976,7 @@
                 </button>
               </form>
               {!HAS_SUPABASE && (
-                <button onClick={() => { setMe(SEED_PROFILES[0]); setEditIdInput(SEED_PROFILES[0].id); }}
+                <button onClick={() => { setMe(SEED_PROFILES[0]); setEditIdInput(SEED_PROFILES[0].id); setHomeData(loadLocalHome(SEED_PROFILES[0].id)); }}
                   className="w-full mt-3 py-2.5 rounded-2xl bg-pink-100 text-pink-700 font-bold text-sm">Vào nhanh Demo @mochi.cute</button>
               )}
               <p className="mt-4 text-xs text-slate-500 cursor-pointer hover:underline"
@@ -744,6 +990,11 @@
 
       const currentRoom = ROOMS.find(r => r.id === roomId) || ROOMS[0];
       const av = { ...DEFAULT_AVATAR, ...(me.avatar || {}) };
+      const isVisiting = Boolean(visitTarget);
+      const activeHomeObj = isVisiting ? (visitTarget.home_data ? { ...EMPTY_HOME, ...visitTarget.home_data } : loadLocalHome(visitTarget.id)) : homeData;
+      const currentHomeRoom = HOME_ROOMS.find(r => r.id === homeRoomId) || HOME_ROOMS[0];
+      const roomFurnItems = activeHomeObj[homeRoomId] || [];
+      const selectedItem = roomFurnItems.find(it => it.id === selectedItemId);
 
       return (
         <div className="min-h-[100dvh] flex flex-col bg-gradient-to-br from-purple-50 via-pink-50 to-indigo-50 safe-pb md:pb-0"
@@ -763,11 +1014,23 @@
                 placeholder="Tìm @id hoặc tên..." className="bg-transparent w-full text-sm focus:outline-none" />
               {searchQuery && <button onClick={() => setSearchQuery('')} className="text-sm text-slate-400 px-1">✕</button>}
             </div>
-            <button onClick={() => setChatDrawerOpen(o => !o)} className="px-3.5 py-2 rounded-full bg-purple-500 text-white text-xs font-bold shrink-0">💬</button>
+            <button onClick={() => setChatDrawerOpen(o => !o)} className="relative px-3.5 py-2 rounded-full bg-purple-500 text-white text-xs font-bold shrink-0">
+              💬
+              {unreadCount > 0 && <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-extrabold flex items-center justify-center">{unreadCount > 9 ? '9+' : unreadCount}</span>}
+            </button>
           </header>
 
-          {toasts.length > 0 && (
-            <div className="fixed top-16 inset-x-4 sm:left-auto sm:right-4 z-50 space-y-1.5 pointer-events-none">
+          {(msgNotices.length > 0 || toasts.length > 0) && (
+            <div className="fixed top-16 inset-x-4 sm:left-auto sm:right-4 z-50 space-y-2 pointer-events-none sm:w-80">
+              {msgNotices.map(n => (
+                <div key={n.id} className="anim-notice pastel-card p-2.5 flex items-center gap-2.5 border-purple-200 pointer-events-auto">
+                  <div className="w-10 h-10 rounded-full bg-purple-50 overflow-hidden flex items-center justify-center shrink-0"><ChibiAvatar cfg={n.avatar} size={36} /></div>
+                  <div className="min-w-0 flex-1 text-left">
+                    <div className="text-[11px] font-extrabold text-purple-700 truncate">{n.groupTitle ? `${n.groupTitle} · ${n.senderName}` : n.senderName}</div>
+                    <div className="text-xs text-slate-600 truncate">{n.text}</div>
+                  </div>
+                </div>
+              ))}
               {toasts.map(t => <div key={t.id} className="px-4 py-2.5 rounded-2xl bg-purple-700/95 text-white text-xs font-bold shadow-lg">{t.text}</div>)}
             </div>
           )}
@@ -776,11 +1039,12 @@
             <aside className="hidden md:flex w-56 shrink-0 flex-col gap-1.5 p-3">
               {[
                 { id: 'studio', label: 'Creator & Space', icon: '✨' },
+                { id: 'home', label: 'MAKE YOUR HOME', icon: '🏠' },
                 { id: 'friends', label: 'Tìm ID & Follow', icon: '🔎' },
                 { id: 'messages', label: 'Nhóm chat', icon: '💌' },
                 { id: 'profile', label: 'Hồ sơ & Đổi ID', icon: '👤' },
               ].map(item => (
-                <button key={item.id} onClick={() => setTab(item.id)}
+                <button key={item.id} onClick={() => { if (item.id === 'home') setVisitTarget(null); setTab(item.id); }}
                   className={`flex items-center gap-2.5 px-4 py-2.5 rounded-2xl text-sm font-bold text-left ${tab === item.id ? 'bg-purple-500 text-white shadow' : 'text-slate-600 hover:bg-white/80'}`}>
                   <span>{item.icon}</span><span>{item.label}</span>
                 </button>
@@ -795,34 +1059,29 @@
                     <button onClick={() => setMobileSplit('creator')} className={`flex-1 py-2.5 rounded-2xl text-xs font-extrabold ${mobileSplit === 'creator' ? 'bg-pink-500 text-white shadow' : 'bg-white text-pink-700'}`}>🎨 My Avatar</button>
                   </div>
                   <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-                    <section className={`lg:col-span-5 pastel-card p-4 space-y-3 ${mobileSplit === 'creator' ? 'block' : 'hidden md:block'}`}>
+                    <section className={`lg:col-span-4 pastel-card p-4 space-y-3 ${mobileSplit === 'creator' ? 'block' : 'hidden md:block'}`}>
                       <div className="flex items-center justify-between">
                         <h2 className="font-extrabold text-purple-700 text-base">My Avatar</h2>
                         <div className="flex gap-1.5">
-                          <button onClick={() => setPreviewAction(p => p ? null : av.pose)} className="px-2.5 py-1.5 rounded-xl bg-purple-100 text-purple-700 text-xs font-bold">
-                            {previewAction ? 'Tắt preview' : '▶ Xem trước'}
-                          </button>
+                          <button onClick={() => setPreviewAction(p => p ? null : av.pose)} className="px-2.5 py-1.5 rounded-xl bg-purple-100 text-purple-700 text-xs font-bold">{previewAction ? 'Tắt' : '▶'}</button>
                           <button onClick={() => saveMyProfile({ avatar: { ...av, hairStyle: HAIR_STYLES[Math.floor(Math.random() * HAIR_STYLES.length)][0], outfitColor: OUTFIT_COLORS[Math.floor(Math.random() * OUTFIT_COLORS.length)] } })}
-                            className="px-3 py-1.5 rounded-xl bg-pink-100 text-pink-700 text-xs font-bold">🎲 Ngẫu nhiên</button>
+                            className="px-3 py-1.5 rounded-xl bg-pink-100 text-pink-700 text-xs font-bold">🎲</button>
                         </div>
                       </div>
                       <div className="flex justify-center items-end gap-2 bg-gradient-to-b from-purple-50 to-pink-50 rounded-2xl py-2 border border-purple-100">
-                        <ChibiAvatar cfg={{ ...av, pose: previewAction || av.pose }} size={150} />
-                        <PetSprite pet={av.pet} size={32} />
+                        <ChibiAvatar cfg={{ ...av, pose: previewAction || av.pose }} size={136} />
+                        <PetSprite pet={av.pet} size={30} />
                       </div>
-
-                      <div className="space-y-2.5 text-xs">
-                        <div className="font-bold text-slate-400">Giới tính & Da</div>
+                      <div className="space-y-2 text-xs max-h-[360px] overflow-y-auto pr-1">
                         <div className="flex gap-1.5 overflow-x-auto no-scrollbar">{GENDERS.map(([k, l]) => (
                           <button key={k} onClick={() => saveMyProfile({ avatar: { ...av, gender: k } })} className={`px-3 py-1.5 rounded-xl font-bold shrink-0 ${av.gender === k ? 'bg-indigo-500 text-white' : 'bg-indigo-50 text-indigo-700'}`}>{l}</button>
                         ))}</div>
                         <div className="flex gap-2">{SKIN_COLORS.map(c => (
                           <button key={c} onClick={() => saveMyProfile({ avatar: { ...av, skinColor: c } })} className={`w-6 h-6 rounded-full border-2 ${av.skinColor === c ? 'border-purple-600 scale-110' : 'border-white'}`} style={{ background: c }} />
                         ))}</div>
-
-                        <div className="font-bold text-slate-400 pt-1">1. Kiểu tóc, Mái, Phụ kiện tóc & Màu tóc</div>
+                        <div className="font-bold text-slate-400">Tóc, Mái & Phụ kiện tóc</div>
                         <div className="flex gap-1.5 overflow-x-auto no-scrollbar">{HAIR_STYLES.map(([k, l]) => (
-                          <button key={k} onClick={() => saveMyProfile({ avatar: { ...av, hairStyle: k } })} className={`px-3 py-1.5 rounded-xl font-bold shrink-0 ${av.hairStyle === k ? 'bg-purple-500 text-white' : 'bg-purple-50 text-purple-700'}`}>{l}</button>
+                          <button key={k} onClick={() => saveMyProfile({ avatar: { ...av, hairStyle: k } })} className={`px-2.5 py-1.5 rounded-xl font-bold shrink-0 ${av.hairStyle === k ? 'bg-purple-500 text-white' : 'bg-purple-50 text-purple-700'}`}>{l}</button>
                         ))}</div>
                         <div className="flex gap-1.5 overflow-x-auto no-scrollbar">{BANG_STYLES.map(([k, l]) => (
                           <button key={k} onClick={() => saveMyProfile({ avatar: { ...av, bangStyle: k } })} className={`px-2.5 py-1.5 rounded-xl font-bold shrink-0 ${av.bangStyle === k ? 'bg-violet-500 text-white' : 'bg-violet-50 text-violet-700'}`}>{l}</button>
@@ -831,15 +1090,14 @@
                           <button key={k} onClick={() => saveMyProfile({ avatar: { ...av, hairAcc: k } })} className={`px-2.5 py-1.5 rounded-xl font-bold shrink-0 ${av.hairAcc === k ? 'bg-fuchsia-500 text-white' : 'bg-fuchsia-50 text-fuchsia-700'}`}>{l}</button>
                         ))}</div>
                         <div className="flex gap-1.5 flex-wrap">{HAIR_COLORS.map(c => (
-                          <button key={c} onClick={() => saveMyProfile({ avatar: { ...av, hairColor: c } })} className={`w-6 h-6 rounded-full border-2 ${av.hairColor === c ? 'border-purple-600 scale-110' : 'border-white'}`} style={{ background: c }} />
+                          <button key={c} onClick={() => saveMyProfile({ avatar: { ...av, hairColor: c } })} className={`w-5 h-5 rounded-full border-2 ${av.hairColor === c ? 'border-purple-600 scale-110' : 'border-white'}`} style={{ background: c }} />
                         ))}</div>
-
-                        <div className="font-bold text-slate-400 pt-1">2. Trang phục, Giày, Tất & Màu phối</div>
+                        <div className="font-bold text-slate-400">Trang phục, Giày & Tất</div>
                         <div className="flex gap-1.5 overflow-x-auto no-scrollbar">{OUTFIT_STYLES.map(([k, l]) => (
-                          <button key={k} onClick={() => saveMyProfile({ avatar: { ...av, outfitStyle: k } })} className={`px-3 py-1.5 rounded-xl font-bold shrink-0 ${av.outfitStyle === k ? 'bg-pink-500 text-white' : 'bg-pink-50 text-pink-700'}`}>{l}</button>
+                          <button key={k} onClick={() => saveMyProfile({ avatar: { ...av, outfitStyle: k } })} className={`px-2.5 py-1.5 rounded-xl font-bold shrink-0 ${av.outfitStyle === k ? 'bg-pink-500 text-white' : 'bg-pink-50 text-pink-700'}`}>{l}</button>
                         ))}</div>
                         <div className="flex gap-1.5 flex-wrap">{OUTFIT_COLORS.map(c => (
-                          <button key={c} onClick={() => saveMyProfile({ avatar: { ...av, outfitColor: c } })} className={`w-6 h-6 rounded-full border-2 ${av.outfitColor === c ? 'border-purple-600 scale-110' : 'border-white'}`} style={{ background: c }} />
+                          <button key={c} onClick={() => saveMyProfile({ avatar: { ...av, outfitColor: c } })} className={`w-5 h-5 rounded-full border-2 ${av.outfitColor === c ? 'border-purple-600 scale-110' : 'border-white'}`} style={{ background: c }} />
                         ))}</div>
                         <div className="flex gap-1.5 flex-wrap">{BOTTOM_COLORS.map(c => (
                           <button key={c} onClick={() => saveMyProfile({ avatar: { ...av, bottomColor: c } })} className={`w-5 h-5 rounded-full border-2 ${av.bottomColor === c ? 'border-purple-600 scale-110' : 'border-white'}`} style={{ background: c }} />
@@ -853,13 +1111,11 @@
                         <div className="flex gap-1.5 overflow-x-auto no-scrollbar">{SOCK_STYLES.map(([k, l]) => (
                           <button key={k} onClick={() => saveMyProfile({ avatar: { ...av, sockStyle: k } })} className={`px-2.5 py-1.5 rounded-xl font-bold shrink-0 ${av.sockStyle === k ? 'bg-sky-500 text-white' : 'bg-sky-50 text-sky-700'}`}>{l}</button>
                         ))}</div>
-
-                        <div className="font-bold text-slate-400 pt-1">3. Màu mắt</div>
+                        <div className="font-bold text-slate-400">Màu mắt</div>
                         <div className="flex gap-1.5 flex-wrap">{EYE_COLORS.map(c => (
                           <button key={c} onClick={() => saveMyProfile({ avatar: { ...av, eyeColor: c } })} className={`w-5 h-5 rounded-full border-2 ${av.eyeColor === c ? 'border-purple-600 scale-110' : 'border-white'}`} style={{ background: c }} />
                         ))}</div>
-
-                        <div className="font-bold text-slate-400 pt-1">5. Phụ kiện & Vật nuôi</div>
+                        <div className="font-bold text-slate-400">Phụ kiện & Vật nuôi</div>
                         <div className="flex gap-1.5 overflow-x-auto no-scrollbar">{ACCESSORIES.map(([k, l]) => (
                           <button key={k} onClick={() => saveMyProfile({ avatar: { ...av, accessory: k } })} className={`px-2.5 py-1.5 rounded-xl font-bold shrink-0 ${av.accessory === k ? 'bg-purple-500 text-white' : 'bg-purple-50 text-purple-700'}`}>{l}</button>
                         ))}</div>
@@ -869,40 +1125,51 @@
                       </div>
                     </section>
 
-                    <section className={`lg:col-span-7 pastel-card p-3.5 sm:p-4 space-y-3 ${mobileSplit === 'space' ? 'block' : 'hidden md:block'}`}>
-                      <div className="flex items-center justify-between">
-                        <h2 className="font-extrabold text-purple-700 text-sm sm:text-base">{currentRoom.icon} {currentRoom.name}</h2>
-                        <button onClick={() => { setActiveChat({ type: 'room', targetId: roomId, title: `Phòng ${currentRoom.name}` }); setChatDrawerOpen(true); }}
-                          className="text-xs font-bold text-purple-600 bg-purple-50 px-3 py-1.5 rounded-full">Chat phòng</button>
+                    <section className={`lg:col-span-8 pastel-card p-3.5 sm:p-4 space-y-3 ${mobileSplit === 'space' ? 'block' : 'hidden md:block'}`}>
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
+                        <h2 className="font-extrabold text-purple-700 text-sm sm:text-base">{currentRoom.icon} {currentRoom.name} <span className="text-[11px] font-bold text-emerald-600">· {roomOthers.length + 1} online</span></h2>
+                        <div className="flex items-center gap-1.5">
+                          <button onClick={() => setSpaceZoom(z => Math.max(0.7, +(z - 0.15).toFixed(2)))} className="px-2.5 py-1 rounded-full bg-purple-50 text-purple-700 text-xs font-extrabold">−</button>
+                          <span className="text-[11px] font-bold text-slate-500 w-10 text-center">{Math.round(spaceZoom * 100)}%</span>
+                          <button onClick={() => setSpaceZoom(z => Math.min(2, +(z + 0.15).toFixed(2)))} className="px-2.5 py-1 rounded-full bg-purple-50 text-purple-700 text-xs font-extrabold">+</button>
+                          <button onClick={() => { setSpaceZoom(1); setSpacePan({ x: 0, y: 0 }); }} className="px-2.5 py-1 rounded-full bg-purple-50 text-purple-600 text-[11px] font-bold">Reset</button>
+                          <button onClick={() => { setActiveChat({ type: 'room', targetId: roomId, title: `Phòng ${currentRoom.name}` }); setChatDrawerOpen(true); }}
+                            className="text-xs font-bold text-purple-600 bg-purple-100 px-3 py-1 rounded-full">Chat phòng</button>
+                        </div>
                       </div>
                       <div className="flex gap-1.5 overflow-x-auto no-scrollbar pb-1">{ROOMS.map(r => (
                         <button key={r.id} onClick={() => { setRoomId(r.id); saveMyProfile({ room_id: r.id }); }} className={`px-3.5 py-1.5 rounded-full text-xs font-bold shrink-0 ${roomId === r.id ? 'bg-purple-500 text-white' : 'bg-purple-50 text-purple-700'}`}>{r.icon} {r.name}</button>
                       ))}</div>
-                      <div ref={stageRef} className="relative w-full h-[58vw] min-h-[260px] max-h-[390px] rounded-2xl overflow-hidden border-2 border-purple-200 select-none touch-none" style={{ background: currentRoom.bg }}>
-                        <div className="absolute bottom-0 inset-x-0 h-[36%] opacity-55" style={{ background: currentRoom.floor }} />
-                        <RoomBackdrop roomId={roomId} />
-                        {roomOthers.map(u => (
-                          <div key={u.id} className="absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center z-10" style={{ left: `${u.x ?? 50}%`, top: `${u.y ?? 62}%` }}>
-                            {u.bubble && <div className="mb-0.5 px-2 py-0.5 rounded-xl bg-white/95 text-[10px] font-bold shadow whitespace-nowrap">{u.bubble}</div>}
+                      <div className="relative w-full h-[64vw] min-h-[340px] max-h-[520px] rounded-2xl overflow-hidden border-2 border-purple-200 select-none touch-none cursor-grab active:cursor-grabbing"
+                        style={{ background: currentRoom.bg }}
+                        onPointerDown={(e) => { if (e.target === e.currentTarget || e.target.dataset?.panable === '1') panRef.current = { sx: e.clientX, sy: e.clientY, ox: spacePan.x, oy: spacePan.y }; }}>
+                        <div ref={stageRef} data-panable="1" className="relative w-full h-full origin-center transition-transform duration-75"
+                          style={{ transform: `translate(${spacePan.x}px, ${spacePan.y}px) scale(${spaceZoom})` }}>
+                          <div data-panable="1" className="absolute bottom-0 inset-x-0 h-[36%] opacity-55" style={{ background: currentRoom.floor }} />
+                          <RoomBackdrop roomId={roomId} />
+                          {roomOthers.map(u => (
+                            <div key={u.id} className="absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center z-10" style={{ left: `${u.x ?? 50}%`, top: `${u.y ?? 62}%` }}>
+                              {u.bubble && <div className="mb-0.5 px-2 py-0.5 rounded-xl bg-white/95 text-[10px] font-bold shadow whitespace-nowrap">{u.bubble}</div>}
+                              <button onClick={() => openUserProfile(u)} className="flex items-end focus:outline-none">
+                                <ChibiAvatar cfg={u.avatar} size={68} />
+                                <PetSprite pet={u.avatar?.pet} size={22} />
+                              </button>
+                              <button onClick={() => openUserProfile(u)} className="mt-[-6px] px-2 py-0.5 rounded-full bg-white/90 text-[10px] font-extrabold text-purple-700 hover:underline">{u.name}</button>
+                              <div className="flex gap-1 mt-1">
+                                <button onClick={() => triggerSocialAction(u, 'hold_hand', 'Nắm tay')} className="px-1.5 py-0.5 rounded-full bg-white/90 text-[9px] font-bold text-purple-700 shadow">🤝</button>
+                                <button onClick={() => triggerSocialAction(u, 'high_five', 'High-five')} className="px-1.5 py-0.5 rounded-full bg-white/90 text-[9px] font-bold text-purple-700 shadow">✋</button>
+                                <button onClick={() => triggerSocialAction(u, 'shoulder_hug', 'Ôm vai')} className="px-1.5 py-0.5 rounded-full bg-white/90 text-[9px] font-bold text-purple-700 shadow">🤗</button>
+                              </div>
+                            </div>
+                          ))}
+                          <div onPointerDown={(e) => { e.stopPropagation(); draggingRef.current = 'me'; }} className="absolute -translate-x-1/2 -translate-y-1/2 cursor-grab active:cursor-grabbing flex flex-col items-center z-20" style={{ left: `${me.x ?? 42}%`, top: `${me.y ?? 68}%` }}>
+                            {me.bubble && <div className="mb-0.5 px-2 py-0.5 rounded-xl bg-purple-600 text-white text-[10px] font-bold shadow whitespace-nowrap">{me.bubble}</div>}
                             <div className="flex items-end">
-                              <ChibiAvatar cfg={u.avatar} size={66} />
-                              <PetSprite pet={u.avatar?.pet} size={22} />
+                              <ChibiAvatar cfg={av} size={76} />
+                              <PetSprite pet={av.pet} size={26} />
                             </div>
-                            <span className="mt-[-6px] px-2 py-0.5 rounded-full bg-white/85 text-[10px] font-extrabold text-purple-700">{u.name}</span>
-                            <div className="flex gap-1 mt-1">
-                              <button onClick={() => triggerSocialAction(u, 'hold_hand', 'Nắm tay')} className="px-1.5 py-0.5 rounded-full bg-white/90 text-[9px] font-bold text-purple-700 shadow">🤝</button>
-                              <button onClick={() => triggerSocialAction(u, 'high_five', 'High-five')} className="px-1.5 py-0.5 rounded-full bg-white/90 text-[9px] font-bold text-purple-700 shadow">✋</button>
-                              <button onClick={() => triggerSocialAction(u, 'shoulder_hug', 'Ôm vai')} className="px-1.5 py-0.5 rounded-full bg-white/90 text-[9px] font-bold text-purple-700 shadow">🤗</button>
-                            </div>
+                            <span className="mt-[-6px] px-2.5 py-0.5 rounded-full bg-purple-500 text-white text-[10px] font-extrabold shadow">{me.name}</span>
                           </div>
-                        ))}
-                        <div onPointerDown={() => (draggingRef.current = 'me')} className="absolute -translate-x-1/2 -translate-y-1/2 cursor-grab active:cursor-grabbing flex flex-col items-center z-20" style={{ left: `${me.x ?? 42}%`, top: `${me.y ?? 68}%` }}>
-                          {me.bubble && <div className="mb-0.5 px-2 py-0.5 rounded-xl bg-purple-600 text-white text-[10px] font-bold shadow whitespace-nowrap">{me.bubble}</div>}
-                          <div className="flex items-end">
-                            <ChibiAvatar cfg={av} size={76} />
-                            <PetSprite pet={av.pet} size={26} />
-                          </div>
-                          <span className="mt-[-6px] px-2.5 py-0.5 rounded-full bg-purple-500 text-white text-[10px] font-extrabold shadow">{me.name}</span>
                         </div>
                       </div>
                       <div className="space-y-2 text-xs">
@@ -915,6 +1182,122 @@
                       </div>
                     </section>
                   </div>
+                </div>
+              )}
+
+              {tab === 'home' && (
+                <div className="pastel-card p-3.5 sm:p-4 space-y-3">
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <div>
+                      <h2 className="font-extrabold text-purple-700 text-base sm:text-lg">
+                        {isVisiting ? `VISIT HOME · Nhà của ${visitTarget.name}` : 'MY HOME · Thiết kế nhà riêng'}
+                      </h2>
+                      <p className="text-[11px] text-slate-500 font-bold">
+                        {isVisiting ? 'Chế độ chỉ tham quan — không thể chỉnh sửa nội thất' : 'Phòng ban đầu trống — mở FURNITURE để tự trang trí'}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      {isVisiting ? (
+                        <button onClick={() => { setVisitTarget(null); setTab('user_profile'); }} className="px-3.5 py-2 rounded-xl bg-purple-500 text-white text-xs font-extrabold">← BACK TO PROFILE</button>
+                      ) : (
+                        <>
+                          <button onClick={() => setShowFurniture(o => !o)} className={`px-3.5 py-2 rounded-xl text-xs font-extrabold ${showFurniture ? 'bg-pink-500 text-white' : 'bg-pink-100 text-pink-700'}`}>🪑 FURNITURE</button>
+                          <button onClick={undoHome} disabled={!homeHistory.past.length} className="px-2.5 py-2 rounded-xl bg-purple-50 text-purple-700 text-xs font-bold disabled:opacity-40">↩ UNDO</button>
+                          <button onClick={redoHome} disabled={!homeHistory.future.length} className="px-2.5 py-2 rounded-xl bg-purple-50 text-purple-700 text-xs font-bold disabled:opacity-40">↪ REDO</button>
+                          <button onClick={saveMyHome} className="px-3.5 py-2 rounded-xl bg-emerald-500 text-white text-xs font-extrabold shadow">💾 SAVE</button>
+                        </>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="flex gap-1.5 overflow-x-auto no-scrollbar pb-1">
+                    {HOME_ROOMS.map(r => (
+                      <button key={r.id} onClick={() => { setHomeRoomId(r.id); setSelectedItemId(null); }}
+                        className={`px-3.5 py-1.5 rounded-full text-xs font-bold shrink-0 ${homeRoomId === r.id ? 'bg-purple-500 text-white shadow' : 'bg-purple-50 text-purple-700'}`}>
+                        {r.icon} {r.name}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">
+                    <div className={showFurniture && !isVisiting ? 'lg:col-span-8' : 'lg:col-span-12'}>
+                      <div ref={homeStageRef} onPointerDown={() => setSelectedItemId(null)}
+                        className="relative w-full h-[64vw] min-h-[340px] max-h-[520px] rounded-2xl overflow-hidden border-2 border-purple-200 select-none touch-none transition-all duration-300"
+                        style={{ background: currentHomeRoom.wall }}>
+                        <div className="absolute bottom-0 inset-x-0 h-[46%] border-t-4 border-white/70" style={{ background: currentHomeRoom.floor }} />
+                        <div className="absolute top-6 left-10 w-24 h-20 rounded-xl bg-sky-100/70 border-4 border-white/90 pointer-events-none" />
+                        {roomFurnItems.map(it => (
+                          <div key={it.id}
+                            onPointerDown={(e) => {
+                              e.stopPropagation();
+                              if (isVisiting) return;
+                              setSelectedItemId(it.id);
+                              furnDragRef.current = it.id;
+                            }}
+                            className={`anim-pop absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center ${isVisiting ? 'pointer-events-none' : 'cursor-grab active:cursor-grabbing'} ${selectedItemId === it.id && !isVisiting ? 'ring-2 ring-purple-500 rounded-xl bg-white/30' : ''}`}
+                            style={{ left: `${it.x}%`, top: `${it.y}%`, transform: `translate(-50%, -50%) scale(${it.scale || 1}) rotate(${it.rotate || 0}deg)` }}>
+                            <FurnitureSVG type={it.type} color={it.color} />
+                          </div>
+                        ))}
+                        {roomFurnItems.length === 0 && (
+                          <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                            <span className="px-4 py-2 rounded-2xl bg-white/80 text-purple-600 text-xs font-extrabold shadow">
+                              {isVisiting ? 'Phòng này đang để trống' : 'Phòng trống — bấm FURNITURE để thêm nội thất'}
+                            </span>
+                          </div>
+                        )}
+                      </div>
+
+                      {!isVisiting && selectedItem && (
+                        <div className="mt-2.5 p-3 rounded-2xl bg-purple-50 border border-purple-100 flex flex-wrap items-center gap-2 text-xs">
+                          <span className="font-extrabold text-purple-700 mr-1">{selectedItem.label}</span>
+                          <button onClick={() => updateSelectedFurniture({ scale: Math.max(0.5, +((selectedItem.scale || 1) - 0.15).toFixed(2)) })} className="px-2.5 py-1 rounded-lg bg-white font-bold">−</button>
+                          <button onClick={() => updateSelectedFurniture({ scale: Math.min(2, +((selectedItem.scale || 1) + 0.15).toFixed(2)) })} className="px-2.5 py-1 rounded-lg bg-white font-bold">+</button>
+                          <button onClick={() => updateSelectedFurniture({ rotate: (selectedItem.rotate || 0) - 15 })} className="px-2.5 py-1 rounded-lg bg-white font-bold">↺</button>
+                          <button onClick={() => updateSelectedFurniture({ rotate: (selectedItem.rotate || 0) + 15 })} className="px-2.5 py-1 rounded-lg bg-white font-bold">↻</button>
+                          <div className="flex gap-1">{FURN_COLORS.map(c => (
+                            <button key={c} onClick={() => updateSelectedFurniture({ color: c })} className={`w-5 h-5 rounded-full border-2 ${selectedItem.color === c ? 'border-purple-600' : 'border-white'}`} style={{ background: c }} />
+                          ))}</div>
+                          <button onClick={deleteSelectedFurniture} className="ml-auto px-3 py-1 rounded-lg bg-rose-500 text-white font-bold">🗑 Xóa</button>
+                        </div>
+                      )}
+                    </div>
+
+                    {!isVisiting && showFurniture && (
+                      <div className="lg:col-span-4 bg-purple-50/70 border border-purple-100 rounded-2xl p-3 space-y-2 max-h-[520px] overflow-y-auto">
+                        <div className="font-extrabold text-purple-700 text-sm">Kho FURNITURE · {currentHomeRoom.name}</div>
+                        <div className="grid grid-cols-2 gap-2">
+                          {(FURNITURE_CATALOG[homeRoomId] || []).map(tpl => (
+                            <button key={tpl.type} onClick={() => addFurniture(tpl)}
+                              className="p-2 rounded-2xl bg-white border border-purple-100 hover:border-purple-400 flex flex-col items-center gap-1 shadow-sm">
+                              <div className="scale-75 h-14 flex items-center justify-center"><FurnitureSVG type={tpl.type} color={tpl.color} /></div>
+                              <span className="text-[11px] font-bold text-slate-700">{tpl.label}</span>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {tab === 'user_profile' && viewingProfile && (
+                <div className="pastel-card p-5 max-w-md mx-auto text-center space-y-4">
+                  <div className="flex justify-center items-end gap-2">
+                    <ChibiAvatar cfg={viewingProfile.avatar} size={125} />
+                    <PetSprite pet={viewingProfile.avatar?.pet} size={30} />
+                  </div>
+                  <h2 className="text-xl font-extrabold text-purple-700">{viewingProfile.name}</h2>
+                  <p className="text-sm font-bold text-purple-500">@{viewingProfile.id}</p>
+                  <p className="text-xs text-slate-500">{viewingProfile.bio || 'Thành viên ChibiVerse'}</p>
+                  <div className="flex gap-2 justify-center flex-wrap">
+                    <button onClick={() => openVisitHome(viewingProfile)} className="px-4 py-2.5 rounded-xl bg-pink-500 text-white text-xs font-extrabold shadow">🏠 HOME</button>
+                    <button onClick={() => toggleFollow(viewingProfile.id)} className="px-4 py-2.5 rounded-xl bg-purple-100 text-purple-700 text-xs font-bold">
+                      {getRelation(viewingProfile) === 'unfollowed' ? '+ Follow' : 'Bỏ FL'}
+                    </button>
+                    <button onClick={() => { setActiveChat({ type: 'dm', targetId: [me.id, viewingProfile.id].sort().join('_'), title: `@${viewingProfile.id}` }); setChatDrawerOpen(true); }} className="px-4 py-2.5 rounded-xl bg-purple-500 text-white text-xs font-bold">Nhắn tin</button>
+                  </div>
+                  <button onClick={() => setTab('friends')} className="text-xs text-slate-400 hover:underline">← Quay lại tìm kiếm</button>
                 </div>
               )}
 
@@ -932,10 +1315,10 @@
                       const dmKey = `dm:${[me.id, u.id].sort().join('_')}`;
                       return (
                         <div key={u.id} className="p-3 rounded-2xl bg-purple-50/70 border border-purple-100 flex items-center gap-3">
-                          <ChibiAvatar cfg={u.avatar} size={58} />
+                          <button onClick={() => openUserProfile(u)} className="shrink-0"><ChibiAvatar cfg={u.avatar} size={58} /></button>
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-1.5">
-                              <span className="font-extrabold text-sm truncate">{u.name}</span>
+                              <button onClick={() => openUserProfile(u)} className="font-extrabold text-sm truncate hover:underline">{u.name}</button>
                               <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${rel === 'friends' ? 'bg-emerald-100 text-emerald-700' : rel === 'following' ? 'bg-purple-100 text-purple-700' : 'bg-slate-200 text-slate-600'}`}>
                                 {rel === 'friends' ? 'Bạn bè' : rel === 'following' ? 'Đã FL' : 'Chưa FL'}
                               </span>
@@ -946,6 +1329,7 @@
                                 {rel === 'unfollowed' ? '+ Follow' : 'Bỏ FL'}
                               </button>
                               <button onClick={() => { setActiveChat({ type: 'dm', targetId: dmKey.replace('dm:', ''), title: `@${u.id}` }); setChatDrawerOpen(true); }} className="px-3 py-1.5 rounded-xl text-xs font-bold bg-purple-500 text-white">Nhắn</button>
+                              <button onClick={() => openVisitHome(u)} className="px-3 py-1.5 rounded-xl text-xs font-bold bg-pink-100 text-pink-700">🏠 HOME</button>
                             </div>
                           </div>
                         </div>
@@ -988,6 +1372,7 @@
                   <div className="flex justify-center items-end gap-2"><ChibiAvatar cfg={av} size={125} /><PetSprite pet={av.pet} size={30} /></div>
                   <h2 className="text-xl font-extrabold text-purple-700">{me.name}</h2>
                   <p className="text-sm font-bold text-purple-500">@{me.id}</p>
+                  <button onClick={() => { setVisitTarget(null); setTab('home'); }} className="w-full py-2.5 rounded-xl bg-pink-100 text-pink-700 text-xs font-extrabold">🏠 Vào MAKE YOUR HOME</button>
                   <form onSubmit={handleRenameId} className="flex gap-2 bg-purple-50 p-3 rounded-2xl">
                     <input value={editIdInput} onChange={e => setEditIdInput(normalizeId(e.target.value))} className="flex-1 px-3 py-2 rounded-xl border border-purple-200 text-sm font-bold bg-white" />
                     <button type="submit" className="px-4 py-2 rounded-xl bg-purple-500 text-white text-xs font-bold">Lưu ID</button>
@@ -1004,13 +1389,20 @@
                 <span>💬 {activeChat.title}</span>
                 <button onClick={() => setChatDrawerOpen(false)} className="w-7 h-7 rounded-full bg-white/20">✕</button>
               </div>
-              <div className="flex-1 sm:h-52 p-3 overflow-y-auto space-y-2 bg-white">
-                {messages.map(m => (
-                  <div key={m.id} className={`flex flex-col ${m.sender_id === me.id ? 'items-end' : 'items-start'}`}>
-                    <span className="text-[10px] text-slate-400">{m.sender_name}</span>
-                    <div className={`px-3.5 py-2 rounded-2xl text-xs font-semibold max-w-[85%] ${m.sender_id === me.id ? 'bg-purple-500 text-white' : 'bg-purple-100 text-slate-800'}`}>{m.text}</div>
-                  </div>
-                ))}
+              <div className="relative flex-1 sm:h-56 bg-white">
+                <div ref={msgListRef} onScroll={handleMsgScroll} className="h-full p-3 overflow-y-auto space-y-2">
+                  {messages.map(m => (
+                    <div key={m.id} className={`flex flex-col ${m.sender_id === me.id ? 'items-end' : 'items-start'}`}>
+                      <span className="text-[10px] text-slate-400">{m.sender_name}</span>
+                      <div className={`px-3.5 py-2 rounded-2xl text-xs font-semibold max-w-[85%] ${m.sender_id === me.id ? 'bg-purple-500 text-white' : 'bg-purple-100 text-slate-800'}`}>{m.text}</div>
+                    </div>
+                  ))}
+                </div>
+                {showScrollBottom && (
+                  <button onClick={() => scrollToBottom(true)} className="absolute bottom-2 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-purple-600 text-white text-[11px] font-bold shadow-lg">
+                    ↓ Tin nhắn mới nhất
+                  </button>
+                )}
               </div>
               <div className="px-2.5 py-1.5 flex gap-1.5 overflow-x-auto no-scrollbar bg-purple-50 shrink-0">
                 {STICKERS.map(s => <button key={s} onClick={() => sendMessage(s)} className="px-2.5 py-1 rounded-lg bg-white text-xs font-bold text-purple-700 shrink-0">{s}</button>)}
@@ -1025,11 +1417,12 @@
           <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur border-t border-purple-100 flex justify-around pt-1.5 safe-bottom">
             {[
               { id: 'studio', label: 'Space', icon: '🏡' },
+              { id: 'home', label: 'My Home', icon: '🏠' },
               { id: 'friends', label: 'Tìm ID', icon: '🔎' },
               { id: 'messages', label: 'Nhóm', icon: '💌' },
               { id: 'profile', label: 'Tôi', icon: '👤' },
             ].map(item => (
-              <button key={item.id} onClick={() => setTab(item.id)} className={`flex flex-col items-center px-4 py-1.5 rounded-xl text-[11px] font-extrabold ${tab === item.id ? 'text-purple-600 bg-purple-50' : 'text-slate-400'}`}>
+              <button key={item.id} onClick={() => { if (item.id === 'home') setVisitTarget(null); setTab(item.id); }} className={`flex flex-col items-center px-3 py-1.5 rounded-xl text-[10px] font-extrabold ${tab === item.id ? 'text-purple-600 bg-purple-50' : 'text-slate-400'}`}>
                 <span className="text-lg leading-none">{item.icon}</span>
                 <span className="mt-0.5">{item.label}</span>
               </button>

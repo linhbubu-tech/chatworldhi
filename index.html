@@ -12,9 +12,13 @@
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800&display=swap');
     body { font-family: 'Nunito', sans-serif; background: #fdf4ff; color: #3b2d4d; margin: 0; overscroll-behavior: none; -webkit-tap-highlight-color: transparent; }
-    .pastel-card { background: rgba(255,255,255,0.95); backdrop-filter: blur(10px); border: 1.5px solid #efe3ff; border-radius: 22px; box-shadow: 0 10px 26px rgba(168,85,247,0.09); }
-    .furn-card { background: linear-gradient(180deg, #ffffff 0%, #fcf8ff 100%); border: 1.5px solid #efe3ff; border-radius: 18px; box-shadow: 0 4px 12px rgba(168,85,247,0.06); transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease; }
-    .furn-card:hover { transform: translateY(-2px); border-color: #c084fc; box-shadow: 0 8px 18px rgba(168,85,247,0.14); }
+    .pastel-card { background: rgba(255,255,255,0.96); backdrop-filter: blur(10px); border: 1.5px solid #efe3ff; border-radius: 22px; box-shadow: 0 10px 26px rgba(168,85,247,0.09); }
+    .furn-card { background: linear-gradient(180deg, #ffffff 0%, #fcf8ff 100%); border: 1.5px solid #efe3ff; border-radius: 16px; box-shadow: 0 3px 10px rgba(168,85,247,0.06); transition: transform 0.14s ease, border-color 0.14s ease; }
+    .furn-card:hover { transform: translateY(-2px); border-color: #c084fc; }
+    .cust-box { background: #ffffff; border: 1.5px solid #e9d5ff; border-radius: 18px; padding: 10px; }
+    .cust-tile { background: #fcfaff; border: 1.5px solid #efe3ff; border-radius: 14px; transition: all 0.12s ease; }
+    .cust-tile:hover { border-color: #c084fc; background: #f5f3ff; }
+    .cust-tile-active { border-color: #a855f7 !important; background: #f3e8ff !important; box-shadow: 0 0 0 2px rgba(168,85,247,0.18); }
     @keyframes float { 0%,100% { transform: translateY(0px); } 50% { transform: translateY(-6px); } }
     @keyframes hop { 0%,100% { transform: translateY(0px) scaleY(1); } 50% { transform: translateY(-10px) scaleY(1.04); } }
     @keyframes wave { 0%,100% { transform: rotate(0deg); } 50% { transform: rotate(18deg); } }
@@ -153,22 +157,15 @@
       ],
     };
 
-    // Đồ họa nền 6 phòng trống theo phong cách pastel chibi (chỉ kiến trúc cơ bản, không đặt sẵn đồ)
     function HomeRoomBackdrop({ roomId }) {
       if (roomId === 'living' || roomId === 'bedroom') {
         return (
           <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 800 460" preserveAspectRatio="none">
-            {/* Góc tường trái & phải */}
             <polygon points="0,0 130,68 130,262 0,340" fill={roomId === 'living' ? '#fae1dc' : '#f9d8eb'} stroke="#c4a7b5" strokeWidth="2" />
             <polygon points="800,0 670,68 670,262 800,340" fill={roomId === 'living' ? '#f7d8d6' : '#f5d0e8'} stroke="#c4a7b5" strokeWidth="2" />
-            {/* Phào chân tường */}
             <rect x="130" y="254" width="540" height="10" fill="#fff7ed" stroke="#c4a7b5" strokeWidth="1.5" />
-            {/* Sàn gỗ kẻ ván */}
             <polygon points="0,340 130,262 670,262 800,340 800,460 0,460" fill={roomId === 'living' ? '#ebc79e' : '#ebd0b3'} />
-            {[295, 330, 370, 412].map(y => (
-              <line key={y} x1="0" y1={y} x2="800" y2={y} stroke="#d4aa7d" strokeWidth="1.5" opacity="0.65" />
-            ))}
-            {/* Cửa sổ kiến trúc */}
+            {[295, 330, 370, 412].map(y => <line key={y} x1="0" y1={y} x2="800" y2={y} stroke="#d4aa7d" strokeWidth="1.5" opacity="0.65" />)}
             <g transform="translate(36, 92)">
               <polygon points="0,0 66,24 66,136 0,122" fill="#e0f2fe" stroke="#a67c52" strokeWidth="4" />
               <line x1="33" y1="12" x2="33" y2="129" stroke="#a67c52" strokeWidth="3" />
@@ -180,15 +177,9 @@
       if (roomId === 'kitchen') {
         return (
           <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 800 460" preserveAspectRatio="none">
-            {/* Gạch men tường sau */}
             <rect x="0" y="0" width="800" height="260" fill="#fffbeb" />
-            {[40, 80, 120, 160, 200, 240].map(y => (
-              <line key={y} x1="0" y1={y} x2="800" y2={y} stroke="#f3e5c3" strokeWidth="1.5" />
-            ))}
-            {[100, 200, 300, 400, 500, 600, 700].map(x => (
-              <line key={x} x1={x} y1="0" x2={x} y2="260" stroke="#f3e5c3" strokeWidth="1.5" />
-            ))}
-            {/* Sàn gạch caro sáng */}
+            {[40, 80, 120, 160, 200, 240].map(y => <line key={y} x1="0" y1={y} x2="800" y2={y} stroke="#f3e5c3" strokeWidth="1.5" />)}
+            {[100, 200, 300, 400, 500, 600, 700].map(x => <line key={x} x1={x} y1="0" x2={x} y2="260" stroke="#f3e5c3" strokeWidth="1.5" />)}
             <rect x="0" y="260" width="800" height="200" fill="#f7efe1" stroke="#d4aa7d" strokeWidth="3" />
             {[310, 360, 410].map(y => <line key={y} x1="0" y1={y} x2="800" y2={y} stroke="#e6d5bc" strokeWidth="2" />)}
             {[120, 240, 360, 480, 600, 720].map(x => <line key={x} x1={x} y1="260" x2={x} y2="460" stroke="#e6d5bc" strokeWidth="2" />)}
@@ -213,42 +204,26 @@
         return (
           <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 800 460" preserveAspectRatio="none">
             <rect x="0" y="0" width="800" height="250" fill="url(#skyGrad)" />
-            <defs>
-              <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#9edbff" />
-                <stop offset="100%" stopColor="#e6f6ff" />
-              </linearGradient>
-            </defs>
+            <defs><linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#9edbff" /><stop offset="100%" stopColor="#e6f6ff" /></linearGradient></defs>
             <ellipse cx="180" cy="74" rx="48" ry="18" fill="#fff" opacity="0.85" />
             <ellipse cx="590" cy="58" rx="60" ry="20" fill="#fff" opacity="0.85" />
-            {/* Lan can gỗ */}
             <rect x="0" y="198" width="800" height="10" fill="#b78a5d" stroke="#7d583a" strokeWidth="2" />
             <rect x="0" y="246" width="800" height="10" fill="#b78a5d" stroke="#7d583a" strokeWidth="2" />
-            {Array.from({ length: 18 }).map((_, i) => (
-              <rect key={i} x={i * 46 + 8} y="206" width="12" height="44" rx="2" fill="#cfa274" stroke="#7d583a" strokeWidth="1.5" />
-            ))}
-            {/* Sàn gỗ sân thượng */}
+            {Array.from({ length: 18 }).map((_, i) => <rect key={i} x={i * 46 + 8} y="206" width="12" height="44" rx="2" fill="#cfa274" stroke="#7d583a" strokeWidth="1.5" />)}
             <rect x="0" y="256" width="800" height="204" fill="#d9b38c" />
             {[290, 326, 366, 408].map(y => <line key={y} x1="0" y1={y} x2="800" y2={y} stroke="#b6895f" strokeWidth="2" opacity="0.7" />)}
           </svg>
         );
       }
-      // Sân vườn
       return (
         <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 800 460" preserveAspectRatio="none">
           <rect x="0" y="0" width="800" height="220" fill="#cbeeff" />
           <ellipse cx="200" cy="64" rx="52" ry="18" fill="#fff" opacity="0.9" />
           <ellipse cx="620" cy="80" rx="56" ry="20" fill="#fff" opacity="0.9" />
-          {/* Hàng rào gỗ */}
-          {Array.from({ length: 20 }).map((_, i) => (
-            <path key={i} d={`M${i * 42 + 4},148 L${i * 42 + 19},134 L${i * 42 + 34},148 L${i * 42 + 34},228 L${i * 42 + 4},228 Z`} fill="#dbb890" stroke="#8f6846" strokeWidth="1.5" />
-          ))}
-          <rect x="0" y="168" width="800" height="8" fill="#c79c72" />
-          <rect x="0" y="204" width="800" height="8" fill="#c79c72" />
-          {/* Thảm cỏ */}
+          {Array.from({ length: 20 }).map((_, i) => <path key={i} d={`M${i * 42 + 4},148 L${i * 42 + 19},134 L${i * 42 + 34},148 L${i * 42 + 34},228 L${i * 42 + 4},228 Z`} fill="#dbb890" stroke="#8f6846" strokeWidth="1.5" />)}
+          <rect x="0" y="168" width="800" height="8" fill="#c79c72" /><rect x="0" y="204" width="800" height="8" fill="#c79c72" />
           <rect x="0" y="220" width="800" height="240" fill="#a8d88a" />
           <ellipse cx="400" cy="390" rx="460" ry="70" fill="#97cb79" opacity="0.6" />
-          {/* Đá lát lối đi nhẹ */}
           <ellipse cx="320" cy="392" rx="34" ry="12" fill="#e2e8f0" stroke="#94a3b8" strokeWidth="1.5" opacity="0.85" />
           <ellipse cx="410" cy="364" rx="28" ry="10" fill="#e2e8f0" stroke="#94a3b8" strokeWidth="1.5" opacity="0.85" />
           <ellipse cx="485" cy="336" rx="24" ry="9" fill="#e2e8f0" stroke="#94a3b8" strokeWidth="1.5" opacity="0.85" />
@@ -256,262 +231,40 @@
       );
     }
 
-    // Đồ họa SVG nội thất nâng cấp viền nâu/xám mềm, highlight và đổ bóng pastel cute
     function FurnitureSVG({ type, color = '#f9a8d4' }) {
       const s = '#7c5c64';
       switch (type) {
-        case 'sofa_single':
-          return (
-            <svg width="70" height="62" viewBox="0 0 70 62">
-              <ellipse cx="35" cy="54" rx="26" ry="6" fill="rgba(124,92,100,0.16)"/>
-              <rect x="14" y="10" width="42" height="28" rx="12" fill={color} stroke={s} strokeWidth="2"/>
-              <rect x="18" y="14" width="34" height="10" rx="5" fill="#fff" opacity="0.32"/>
-              <rect x="6" y="26" width="58" height="18" rx="9" fill={color} stroke={s} strokeWidth="2"/>
-              <rect x="6" y="22" width="12" height="20" rx="6" fill={color} stroke={s} strokeWidth="2"/>
-              <rect x="52" y="22" width="12" height="20" rx="6" fill={color} stroke={s} strokeWidth="2"/>
-              <rect x="14" y="44" width="6" height="8" rx="2" fill="#b08463"/><rect x="50" y="44" width="6" height="8" rx="2" fill="#b08463"/>
-            </svg>
-          );
-        case 'sofa_double':
-          return (
-            <svg width="106" height="62" viewBox="0 0 106 62">
-              <ellipse cx="53" cy="55" rx="42" ry="6" fill="rgba(124,92,100,0.16)"/>
-              <rect x="12" y="10" width="82" height="28" rx="12" fill={color} stroke={s} strokeWidth="2"/>
-              <rect x="18" y="14" width="70" height="9" rx="4.5" fill="#fff" opacity="0.3"/>
-              <rect x="18" y="22" width="18" height="14" rx="5" fill="#fef08a" stroke={s} strokeWidth="1.5"/>
-              <rect x="70" y="22" width="18" height="14" rx="5" fill="#fbcfe8" stroke={s} strokeWidth="1.5"/>
-              <rect x="6" y="28" width="94" height="18" rx="9" fill={color} stroke={s} strokeWidth="2"/>
-              <rect x="14" y="46" width="7" height="7" rx="2" fill="#b08463"/><rect x="85" y="46" width="7" height="7" rx="2" fill="#b08463"/>
-            </svg>
-          );
-        case 'sofa_l':
-          return (
-            <svg width="108" height="72" viewBox="0 0 108 72">
-              <ellipse cx="54" cy="64" rx="44" ry="7" fill="rgba(124,92,100,0.15)"/>
-              <path d="M12 10 H92 V38 H46 V60 H12 Z" fill={color} stroke={s} strokeWidth="2" strokeLinejoin="round"/>
-              <path d="M18 16 H84 V26 H18 Z" fill="#fff" opacity="0.35"/>
-            </svg>
-          );
-        case 'coffee_table':
-          return (
-            <svg width="86" height="54" viewBox="0 0 86 54">
-              <ellipse cx="43" cy="46" rx="32" ry="6" fill="rgba(124,92,100,0.16)"/>
-              <rect x="16" y="26" width="6" height="18" rx="2" fill="#a47551"/><rect x="64" y="26" width="6" height="18" rx="2" fill="#a47551"/>
-              <rect x="8" y="16" width="70" height="16" rx="8" fill={color} stroke={s} strokeWidth="2"/>
-              <ellipse cx="43" cy="21" rx="28" ry="4" fill="#fff" opacity="0.22"/>
-            </svg>
-          );
-        case 'tv_stand':
-          return (
-            <svg width="96" height="52" viewBox="0 0 96 52">
-              <rect x="8" y="14" width="80" height="28" rx="8" fill={color} stroke={s} strokeWidth="2"/>
-              <line x1="36" y1="14" x2="36" y2="42" stroke={s} strokeWidth="1.8"/><line x1="60" y1="14" x2="60" y2="42" stroke={s} strokeWidth="1.8"/>
-              <circle cx="22" cy="28" r="2.5" fill="#fff"/><circle cx="74" cy="28" r="2.5" fill="#fff"/>
-              <rect x="16" y="42" width="6" height="6" rx="2" fill="#926341"/><rect x="74" y="42" width="6" height="6" rx="2" fill="#926341"/>
-            </svg>
-          );
-        case 'tv':
-          return (
-            <svg width="92" height="60" viewBox="0 0 92 60">
-              <rect x="6" y="6" width="80" height="42" rx="8" fill={color} stroke="#334155" strokeWidth="2.5"/>
-              <rect x="11" y="11" width="70" height="32" rx="4" fill="#64748b"/>
-              <polygon points="18,11 40,11 24,43 11,43" fill="#fff" opacity="0.16"/>
-              <rect x="38" y="48" width="16" height="6" rx="2" fill="#475569"/>
-            </svg>
-          );
-        case 'bed_single':
-          return (
-            <svg width="88" height="68" viewBox="0 0 88 68">
-              <ellipse cx="44" cy="60" rx="36" ry="6" fill="rgba(124,92,100,0.16)"/>
-              <rect x="10" y="6" width="68" height="22" rx="8" fill="#c79367" stroke={s} strokeWidth="2"/>
-              <rect x="10" y="20" width="68" height="36" rx="10" fill={color} stroke={s} strokeWidth="2"/>
-              <rect x="20" y="16" width="48" height="16" rx="7" fill="#fff" stroke={s} strokeWidth="1.8"/>
-              <rect x="12" y="34" width="64" height="12" rx="6" fill="#fff" opacity="0.28"/>
-            </svg>
-          );
-        case 'bed_double':
-          return (
-            <svg width="114" height="72" viewBox="0 0 114 72">
-              <ellipse cx="57" cy="64" rx="48" ry="7" fill="rgba(124,92,100,0.16)"/>
-              <rect x="8" y="6" width="98" height="22" rx="8" fill="#c79367" stroke={s} strokeWidth="2"/>
-              <rect x="8" y="20" width="98" height="40" rx="11" fill={color} stroke={s} strokeWidth="2"/>
-              <rect x="18" y="16" width="34" height="16" rx="7" fill="#fff" stroke={s} strokeWidth="1.8"/>
-              <rect x="62" y="16" width="34" height="16" rx="7" fill="#fff" stroke={s} strokeWidth="1.8"/>
-              <rect x="10" y="36" width="94" height="13" rx="6" fill="#fff" opacity="0.28"/>
-            </svg>
-          );
-        case 'pillow':
-          return (
-            <svg width="78" height="58" viewBox="0 0 78 58">
-              <rect x="6" y="10" width="42" height="30" rx="12" fill={color} stroke={s} strokeWidth="2" transform="rotate(-8 27 25)"/>
-              <rect x="24" y="22" width="48" height="26" rx="11" fill="#fef3c7" stroke={s} strokeWidth="2"/>
-              <line x1="28" y1="36" x2="68" y2="36" stroke="#f5d0a9" strokeWidth="2.5"/>
-            </svg>
-          );
-        case 'wardrobe':
-          return (
-            <svg width="74" height="90" viewBox="0 0 74 90">
-              <rect x="10" y="6" width="54" height="74" rx="8" fill={color} stroke={s} strokeWidth="2"/>
-              <line x1="37" y1="10" x2="37" y2="62" stroke={s} strokeWidth="2"/>
-              <line x1="12" y1="62" x2="62" y2="62" stroke={s} strokeWidth="2"/>
-              <circle cx="31" cy="36" r="2.8" fill="#fff"/><circle cx="43" cy="36" r="2.8" fill="#fff"/>
-              <circle cx="37" cy="71" r="2.5" fill="#fff"/>
-            </svg>
-          );
-        case 'vanity':
-          return (
-            <svg width="74" height="86" viewBox="0 0 74 86">
-              <ellipse cx="37" cy="24" rx="18" ry="20" fill="#e0f2fe" stroke={s} strokeWidth="2"/>
-              <ellipse cx="33" cy="18" rx="4" ry="8" fill="#fff" opacity="0.6" transform="rotate(16 33 18)"/>
-              <rect x="10" y="42" width="54" height="14" rx="5" fill={color} stroke={s} strokeWidth="2"/>
-              <rect x="14" y="56" width="6" height="24" rx="2" fill={color} stroke={s} strokeWidth="1.5"/>
-              <rect x="54" y="56" width="6" height="24" rx="2" fill={color} stroke={s} strokeWidth="1.5"/>
-              <ellipse cx="37" cy="68" rx="13" ry="6" fill="#fbcfe8" stroke={s} strokeWidth="1.8"/>
-            </svg>
-          );
-        case 'desk':
-          return (
-            <svg width="92" height="64" viewBox="0 0 92 64">
-              <rect x="12" y="28" width="6" height="28" rx="2" fill="#a47551"/><rect x="74" y="28" width="6" height="28" rx="2" fill="#a47551"/>
-              <rect x="6" y="18" width="80" height="16" rx="6" fill={color} stroke={s} strokeWidth="2"/>
-              <rect x="26" y="12" width="28" height="10" rx="2" fill="#fff" stroke={s} strokeWidth="1.5"/>
-              <rect x="64" y="8" width="10" height="12" rx="2" fill="#f9a8d4" stroke={s} strokeWidth="1.5"/>
-            </svg>
-          );
-        case 'chair':
-          return (
-            <svg width="56" height="68" viewBox="0 0 56 68">
-              <rect x="16" y="44" width="5" height="18" rx="2" fill="#a47551"/><rect x="35" y="44" width="5" height="18" rx="2" fill="#a47551"/>
-              <rect x="12" y="8" width="32" height="28" rx="14" fill={color} stroke={s} strokeWidth="2"/>
-              <ellipse cx="28" cy="40" rx="18" ry="8" fill={color} stroke={s} strokeWidth="2"/>
-            </svg>
-          );
-        case 'rug':
-          return (
-            <svg width="122" height="58" viewBox="0 0 122 58">
-              <ellipse cx="61" cy="29" rx="56" ry="24" fill={color} stroke="#fff" strokeWidth="3.5" strokeDasharray="7 5"/>
-              <ellipse cx="61" cy="29" rx="44" ry="16" fill="#fff" opacity="0.28"/>
-            </svg>
-          );
-        case 'lamp_floor':
-        case 'night_lamp':
-          return (
-            <svg width="46" height="76" viewBox="0 0 46 76">
-              <circle cx="23" cy="22" r="18" fill="#fef08a" opacity="0.32"/>
-              <polygon points="9,34 37,34 30,10 16,10" fill={color} stroke={s} strokeWidth="2"/>
-              <rect x="21" y="34" width="4" height="32" fill="#94a3b8"/>
-              <ellipse cx="23" cy="67" rx="12" ry="4.5" fill="#cbd5e1" stroke={s} strokeWidth="1.5"/>
-            </svg>
-          );
-        case 'wall_art':
-          return (
-            <svg width="62" height="72" viewBox="0 0 62 72">
-              <rect x="6" y="6" width="50" height="60" rx="8" fill="#f5dcc4" stroke={s} strokeWidth="2"/>
-              <rect x="12" y="12" width="38" height="48" rx="4" fill="#fff7ed"/>
-              <circle cx="31" cy="34" r="9" fill={color}/>
-              <rect x="29" y="42" width="4" height="12" fill="#4ade80"/>
-            </svg>
-          );
-        case 'bookshelf':
-          return (
-            <svg width="72" height="82" viewBox="0 0 72 82">
-              <rect x="8" y="6" width="56" height="70" rx="8" fill={color} stroke={s} strokeWidth="2"/>
-              <line x1="12" y1="30" x2="60" y2="30" stroke={s} strokeWidth="2"/>
-              <line x1="12" y1="54" x2="60" y2="54" stroke={s} strokeWidth="2"/>
-              <rect x="16" y="12" width="8" height="17" rx="2" fill="#93c5fd"/><rect x="26" y="14" width="8" height="15" rx="2" fill="#f9a8d4"/>
-              <rect x="38" y="36" width="8" height="17" rx="2" fill="#fde047"/><rect x="48" y="38" width="8" height="15" rx="2" fill="#86efac"/>
-            </svg>
-          );
-        case 'fridge':
-          return (
-            <svg width="60" height="90" viewBox="0 0 60 90">
-              <rect x="8" y="6" width="44" height="78" rx="10" fill={color} stroke={s} strokeWidth="2"/>
-              <line x1="8" y1="34" x2="52" y2="34" stroke={s} strokeWidth="2"/>
-              <line x1="42" y1="16" x2="42" y2="28" stroke="#64748b" strokeWidth="3" strokeLinecap="round"/>
-              <line x1="42" y1="42" x2="42" y2="62" stroke="#64748b" strokeWidth="3" strokeLinecap="round"/>
-              <rect x="13" y="10" width="8" height="68" rx="4" fill="#fff" opacity="0.35"/>
-            </svg>
-          );
-        case 'bathtub':
-          return (
-            <svg width="102" height="58" viewBox="0 0 102 58">
-              <ellipse cx="51" cy="51" rx="42" ry="6" fill="rgba(124,92,100,0.14)"/>
-              <rect x="8" y="14" width="86" height="36" rx="16" fill={color} stroke="#38bdf8" strokeWidth="2.5"/>
-              <rect x="16" y="20" width="70" height="18" rx="9" fill="#bae6fd" opacity="0.8"/>
-              <circle cx="32" cy="24" r="4" fill="#fff"/><circle cx="42" cy="22" r="3" fill="#fff"/>
-            </svg>
-          );
-        case 'toilet':
-          return (
-            <svg width="50" height="66" viewBox="0 0 50 66">
-              <rect x="11" y="6" width="28" height="24" rx="7" fill={color} stroke={s} strokeWidth="2"/>
-              <ellipse cx="25" cy="43" rx="16" ry="15" fill={color} stroke={s} strokeWidth="2"/>
-              <ellipse cx="25" cy="43" rx="10" ry="8" fill="#e0f2fe"/>
-            </svg>
-          );
-        case 'plant':
-          return (
-            <svg width="52" height="70" viewBox="0 0 52 70">
-              <ellipse cx="26" cy="63" rx="15" ry="4" fill="rgba(124,92,100,0.16)"/>
-              <polygon points="12,42 40,42 35,62 17,62" fill="#d9946c" stroke={s} strokeWidth="1.8"/>
-              <circle cx="26" cy="26" r="15" fill={color} stroke="#15803d" strokeWidth="1.5"/>
-              <circle cx="16" cy="31" r="10" fill="#86efac" stroke="#15803d" strokeWidth="1.2"/>
-              <circle cx="36" cy="31" r="10" fill="#86efac" stroke="#15803d" strokeWidth="1.2"/>
-            </svg>
-          );
-        case 'tree':
-          return (
-            <svg width="88" height="104" viewBox="0 0 88 104">
-              <ellipse cx="44" cy="94" rx="28" ry="7" fill="rgba(0,0,0,0.12)"/>
-              <rect x="35" y="54" width="18" height="40" rx="5" fill="#a6754f" stroke={s} strokeWidth="1.8"/>
-              <circle cx="44" cy="38" r="29" fill={color} stroke="#15803d" strokeWidth="1.8"/>
-              <circle cx="24" cy="46" r="17" fill="#86efac" stroke="#15803d" strokeWidth="1.4"/>
-              <circle cx="64" cy="46" r="17" fill="#86efac" stroke="#15803d" strokeWidth="1.4"/>
-            </svg>
-          );
-        case 'flowers':
-          return (
-            <svg width="76" height="50" viewBox="0 0 76 50">
-              <circle cx="20" cy="26" r="10" fill={color} stroke={s} strokeWidth="1.4"/><circle cx="20" cy="26" r="3.5" fill="#fef08a"/>
-              <circle cx="38" cy="18" r="10" fill="#c4b5fd" stroke={s} strokeWidth="1.4"/><circle cx="38" cy="18" r="3.5" fill="#fef08a"/>
-              <circle cx="56" cy="28" r="10" fill="#fde047" stroke={s} strokeWidth="1.4"/><circle cx="56" cy="28" r="3.5" fill="#fb7185"/>
-            </svg>
-          );
-        case 'pond':
-          return (
-            <svg width="116" height="66" viewBox="0 0 116 66">
-              <ellipse cx="58" cy="33" rx="50" ry="25" fill={color} stroke="#94a3b8" strokeWidth="5"/>
-              <ellipse cx="46" cy="28" rx="8" ry="4" fill="#fb923c"/><ellipse cx="72" cy="37" rx="7" ry="3.5" fill="#f43f5e"/>
-              <circle cx="80" cy="22" r="5" fill="#86efac"/>
-            </svg>
-          );
-        case 'fountain':
-          return (
-            <svg width="86" height="80" viewBox="0 0 86 80">
-              <ellipse cx="43" cy="58" rx="35" ry="13" fill={color} stroke={s} strokeWidth="2"/>
-              <rect x="37" y="28" width="12" height="30" rx="4" fill="#e2e8f0" stroke={s} strokeWidth="1.8"/>
-              <path d="M43 28 Q24 14 20 46" fill="none" stroke="#38bdf8" strokeWidth="3" strokeLinecap="round"/>
-              <path d="M43 28 Q62 14 66 46" fill="none" stroke="#38bdf8" strokeWidth="3" strokeLinecap="round"/>
-            </svg>
-          );
-        case 'fence':
-          return (
-            <svg width="114" height="48" viewBox="0 0 114 48">
-              <rect x="4" y="18" width="106" height="6" fill={color} stroke={s} strokeWidth="1.5"/>
-              <rect x="4" y="32" width="106" height="6" fill={color} stroke={s} strokeWidth="1.5"/>
-              {[12,32,52,72,92].map(x => <rect key={x} x={x} y="6" width="12" height="36" rx="3" fill={color} stroke={s} strokeWidth="1.5"/>)}
-            </svg>
-          );
-        default:
-          return (
-            <svg width="68" height="58" viewBox="0 0 68 58">
-              <rect x="8" y="10" width="52" height="38" rx="10" fill={color} stroke={s} strokeWidth="2"/>
-              <rect x="14" y="15" width="40" height="8" rx="4" fill="#fff" opacity="0.28"/>
-            </svg>
-          );
+        case 'sofa_single': return (<svg width="70" height="62" viewBox="0 0 70 62"><ellipse cx="35" cy="54" rx="26" ry="6" fill="rgba(124,92,100,0.16)"/><rect x="14" y="10" width="42" height="28" rx="12" fill={color} stroke={s} strokeWidth="2"/><rect x="18" y="14" width="34" height="10" rx="5" fill="#fff" opacity="0.32"/><rect x="6" y="26" width="58" height="18" rx="9" fill={color} stroke={s} strokeWidth="2"/><rect x="6" y="22" width="12" height="20" rx="6" fill={color} stroke={s} strokeWidth="2"/><rect x="52" y="22" width="12" height="20" rx="6" fill={color} stroke={s} strokeWidth="2"/><rect x="14" y="44" width="6" height="8" rx="2" fill="#b08463"/><rect x="50" y="44" width="6" height="8" rx="2" fill="#b08463"/></svg>);
+        case 'sofa_double': return (<svg width="106" height="62" viewBox="0 0 106 62"><ellipse cx="53" cy="55" rx="42" ry="6" fill="rgba(124,92,100,0.16)"/><rect x="12" y="10" width="82" height="28" rx="12" fill={color} stroke={s} strokeWidth="2"/><rect x="18" y="14" width="70" height="9" rx="4.5" fill="#fff" opacity="0.3"/><rect x="18" y="22" width="18" height="14" rx="5" fill="#fef08a" stroke={s} strokeWidth="1.5"/><rect x="70" y="22" width="18" height="14" rx="5" fill="#fbcfe8" stroke={s} strokeWidth="1.5"/><rect x="6" y="28" width="94" height="18" rx="9" fill={color} stroke={s} strokeWidth="2"/><rect x="14" y="46" width="7" height="7" rx="2" fill="#b08463"/><rect x="85" y="46" width="7" height="7" rx="2" fill="#b08463"/></svg>);
+        case 'sofa_l': return (<svg width="108" height="72" viewBox="0 0 108 72"><ellipse cx="54" cy="64" rx="44" ry="7" fill="rgba(124,92,100,0.15)"/><path d="M12 10 H92 V38 H46 V60 H12 Z" fill={color} stroke={s} strokeWidth="2" strokeLinejoin="round"/><path d="M18 16 H84 V26 H18 Z" fill="#fff" opacity="0.35"/></svg>);
+        case 'coffee_table': return (<svg width="86" height="54" viewBox="0 0 86 54"><ellipse cx="43" cy="46" rx="32" ry="6" fill="rgba(124,92,100,0.16)"/><rect x="16" y="26" width="6" height="18" rx="2" fill="#a47551"/><rect x="64" y="26" width="6" height="18" rx="2" fill="#a47551"/><rect x="8" y="16" width="70" height="16" rx="8" fill={color} stroke={s} strokeWidth="2"/><ellipse cx="43" cy="21" rx="28" ry="4" fill="#fff" opacity="0.22"/></svg>);
+        case 'tv_stand': return (<svg width="96" height="52" viewBox="0 0 96 52"><rect x="8" y="14" width="80" height="28" rx="8" fill={color} stroke={s} strokeWidth="2"/><line x1="36" y1="14" x2="36" y2="42" stroke={s} strokeWidth="1.8"/><line x1="60" y1="14" x2="60" y2="42" stroke={s} strokeWidth="1.8"/><circle cx="22" cy="28" r="2.5" fill="#fff"/><circle cx="74" cy="28" r="2.5" fill="#fff"/><rect x="16" y="42" width="6" height="6" rx="2" fill="#926341"/><rect x="74" y="42" width="6" height="6" rx="2" fill="#926341"/></svg>);
+        case 'tv': return (<svg width="92" height="60" viewBox="0 0 92 60"><rect x="6" y="6" width="80" height="42" rx="8" fill={color} stroke="#334155" strokeWidth="2.5"/><rect x="11" y="11" width="70" height="32" rx="4" fill="#64748b"/><polygon points="18,11 40,11 24,43 11,43" fill="#fff" opacity="0.16"/><rect x="38" y="48" width="16" height="6" rx="2" fill="#475569"/></svg>);
+        case 'bed_single': return (<svg width="88" height="68" viewBox="0 0 88 68"><ellipse cx="44" cy="60" rx="36" ry="6" fill="rgba(124,92,100,0.16)"/><rect x="10" y="6" width="68" height="22" rx="8" fill="#c79367" stroke={s} strokeWidth="2"/><rect x="10" y="20" width="68" height="36" rx="10" fill={color} stroke={s} strokeWidth="2"/><rect x="20" y="16" width="48" height="16" rx="7" fill="#fff" stroke={s} strokeWidth="1.8"/><rect x="12" y="34" width="64" height="12" rx="6" fill="#fff" opacity="0.28"/></svg>);
+        case 'bed_double': return (<svg width="114" height="72" viewBox="0 0 114 72"><ellipse cx="57" cy="64" rx="48" ry="7" fill="rgba(124,92,100,0.16)"/><rect x="8" y="6" width="98" height="22" rx="8" fill="#c79367" stroke={s} strokeWidth="2"/><rect x="8" y="20" width="98" height="40" rx="11" fill={color} stroke={s} strokeWidth="2"/><rect x="18" y="16" width="34" height="16" rx="7" fill="#fff" stroke={s} strokeWidth="1.8"/><rect x="62" y="16" width="34" height="16" rx="7" fill="#fff" stroke={s} strokeWidth="1.8"/><rect x="10" y="36" width="94" height="13" rx="6" fill="#fff" opacity="0.28"/></svg>);
+        case 'pillow': return (<svg width="78" height="58" viewBox="0 0 78 58"><rect x="6" y="10" width="42" height="30" rx="12" fill={color} stroke={s} strokeWidth="2" transform="rotate(-8 27 25)"/><rect x="24" y="22" width="48" height="26" rx="11" fill="#fef3c7" stroke={s} strokeWidth="2"/><line x1="28" y1="36" x2="68" y2="36" stroke="#f5d0a9" strokeWidth="2.5"/></svg>);
+        case 'wardrobe': return (<svg width="74" height="90" viewBox="0 0 74 90"><rect x="10" y="6" width="54" height="74" rx="8" fill={color} stroke={s} strokeWidth="2"/><line x1="37" y1="10" x2="37" y2="62" stroke={s} strokeWidth="2"/><line x1="12" y1="62" x2="62" y2="62" stroke={s} strokeWidth="2"/><circle cx="31" cy="36" r="2.8" fill="#fff"/><circle cx="43" cy="36" r="2.8" fill="#fff"/><circle cx="37" cy="71" r="2.5" fill="#fff"/></svg>);
+        case 'vanity': return (<svg width="74" height="86" viewBox="0 0 74 86"><ellipse cx="37" cy="24" rx="18" ry="20" fill="#e0f2fe" stroke={s} strokeWidth="2"/><ellipse cx="33" cy="18" rx="4" ry="8" fill="#fff" opacity="0.6" transform="rotate(16 33 18)"/><rect x="10" y="42" width="54" height="14" rx="5" fill={color} stroke={s} strokeWidth="2"/><rect x="14" y="56" width="6" height="24" rx="2" fill={color} stroke={s} strokeWidth="1.5"/><rect x="54" y="56" width="6" height="24" rx="2" fill={color} stroke={s} strokeWidth="1.5"/><ellipse cx="37" cy="68" rx="13" ry="6" fill="#fbcfe8" stroke={s} strokeWidth="1.8"/></svg>);
+        case 'desk': return (<svg width="92" height="64" viewBox="0 0 92 64"><rect x="12" y="28" width="6" height="28" rx="2" fill="#a47551"/><rect x="74" y="28" width="6" height="28" rx="2" fill="#a47551"/><rect x="6" y="18" width="80" height="16" rx="6" fill={color} stroke={s} strokeWidth="2"/><rect x="26" y="12" width="28" height="10" rx="2" fill="#fff" stroke={s} strokeWidth="1.5"/><rect x="64" y="8" width="10" height="12" rx="2" fill="#f9a8d4" stroke={s} strokeWidth="1.5"/></svg>);
+        case 'chair': return (<svg width="56" height="68" viewBox="0 0 56 68"><rect x="16" y="44" width="5" height="18" rx="2" fill="#a47551"/><rect x="35" y="44" width="5" height="18" rx="2" fill="#a47551"/><rect x="12" y="8" width="32" height="28" rx="14" fill={color} stroke={s} strokeWidth="2"/><ellipse cx="28" cy="40" rx="18" ry="8" fill={color} stroke={s} strokeWidth="2"/></svg>);
+        case 'rug': return (<svg width="122" height="58" viewBox="0 0 122 58"><ellipse cx="61" cy="29" rx="56" ry="24" fill={color} stroke="#fff" strokeWidth="3.5" strokeDasharray="7 5"/><ellipse cx="61" cy="29" rx="44" ry="16" fill="#fff" opacity="0.28"/></svg>);
+        case 'lamp_floor': case 'night_lamp': return (<svg width="46" height="76" viewBox="0 0 46 76"><circle cx="23" cy="22" r="18" fill="#fef08a" opacity="0.32"/><polygon points="9,34 37,34 30,10 16,10" fill={color} stroke={s} strokeWidth="2"/><rect x="21" y="34" width="4" height="32" fill="#94a3b8"/><ellipse cx="23" cy="67" rx="12" ry="4.5" fill="#cbd5e1" stroke={s} strokeWidth="1.5"/></svg>);
+        case 'wall_art': return (<svg width="62" height="72" viewBox="0 0 62 72"><rect x="6" y="6" width="50" height="60" rx="8" fill="#f5dcc4" stroke={s} strokeWidth="2"/><rect x="12" y="12" width="38" height="48" rx="4" fill="#fff7ed"/><circle cx="31" cy="34" r="9" fill={color}/><rect x="29" y="42" width="4" height="12" fill="#4ade80"/></svg>);
+        case 'bookshelf': return (<svg width="72" height="82" viewBox="0 0 72 82"><rect x="8" y="6" width="56" height="70" rx="8" fill={color} stroke={s} strokeWidth="2"/><line x1="12" y1="30" x2="60" y2="30" stroke={s} strokeWidth="2"/><line x1="12" y1="54" x2="60" y2="54" stroke={s} strokeWidth="2"/><rect x="16" y="12" width="8" height="17" rx="2" fill="#93c5fd"/><rect x="26" y="14" width="8" height="15" rx="2" fill="#f9a8d4"/><rect x="38" y="36" width="8" height="17" rx="2" fill="#fde047"/><rect x="48" y="38" width="8" height="15" rx="2" fill="#86efac"/></svg>);
+        case 'fridge': return (<svg width="60" height="90" viewBox="0 0 60 90"><rect x="8" y="6" width="44" height="78" rx="10" fill={color} stroke={s} strokeWidth="2"/><line x1="8" y1="34" x2="52" y2="34" stroke={s} strokeWidth="2"/><line x1="42" y1="16" x2="42" y2="28" stroke="#64748b" strokeWidth="3" strokeLinecap="round"/><line x1="42" y1="42" x2="42" y2="62" stroke="#64748b" strokeWidth="3" strokeLinecap="round"/><rect x="13" y="10" width="8" height="68" rx="4" fill="#fff" opacity="0.35"/></svg>);
+        case 'bathtub': return (<svg width="102" height="58" viewBox="0 0 102 58"><ellipse cx="51" cy="51" rx="42" ry="6" fill="rgba(124,92,100,0.14)"/><rect x="8" y="14" width="86" height="36" rx="16" fill={color} stroke="#38bdf8" strokeWidth="2.5"/><rect x="16" y="20" width="70" height="18" rx="9" fill="#bae6fd" opacity="0.8"/><circle cx="32" cy="24" r="4" fill="#fff"/><circle cx="42" cy="22" r="3" fill="#fff"/></svg>);
+        case 'toilet': return (<svg width="50" height="66" viewBox="0 0 50 66"><rect x="11" y="6" width="28" height="24" rx="7" fill={color} stroke={s} strokeWidth="2"/><ellipse cx="25" cy="43" rx="16" ry="15" fill={color} stroke={s} strokeWidth="2"/><ellipse cx="25" cy="43" rx="10" ry="8" fill="#e0f2fe"/></svg>);
+        case 'plant': return (<svg width="52" height="70" viewBox="0 0 52 70"><ellipse cx="26" cy="63" rx="15" ry="4" fill="rgba(124,92,100,0.16)"/><polygon points="12,42 40,42 35,62 17,62" fill="#d9946c" stroke={s} strokeWidth="1.8"/><circle cx="26" cy="26" r="15" fill={color} stroke="#15803d" strokeWidth="1.5"/><circle cx="16" cy="31" r="10" fill="#86efac" stroke="#15803d" strokeWidth="1.2"/><circle cx="36" cy="31" r="10" fill="#86efac" stroke="#15803d" strokeWidth="1.2"/></svg>);
+        case 'tree': return (<svg width="88" height="104" viewBox="0 0 88 104"><ellipse cx="44" cy="94" rx="28" ry="7" fill="rgba(0,0,0,0.12)"/><rect x="35" y="54" width="18" height="40" rx="5" fill="#a6754f" stroke={s} strokeWidth="1.8"/><circle cx="44" cy="38" r="29" fill={color} stroke="#15803d" strokeWidth="1.8"/><circle cx="24" cy="46" r="17" fill="#86efac" stroke="#15803d" strokeWidth="1.4"/><circle cx="64" cy="46" r="17" fill="#86efac" stroke="#15803d" strokeWidth="1.4"/></svg>);
+        case 'flowers': return (<svg width="76" height="50" viewBox="0 0 76 50"><circle cx="20" cy="26" r="10" fill={color} stroke={s} strokeWidth="1.4"/><circle cx="20" cy="26" r="3.5" fill="#fef08a"/><circle cx="38" cy="18" r="10" fill="#c4b5fd" stroke={s} strokeWidth="1.4"/><circle cx="38" cy="18" r="3.5" fill="#fef08a"/><circle cx="56" cy="28" r="10" fill="#fde047" stroke={s} strokeWidth="1.4"/><circle cx="56" cy="28" r="3.5" fill="#fb7185"/></svg>);
+        case 'pond': return (<svg width="116" height="66" viewBox="0 0 116 66"><ellipse cx="58" cy="33" rx="50" ry="25" fill={color} stroke="#94a3b8" strokeWidth="5"/><ellipse cx="46" cy="28" rx="8" ry="4" fill="#fb923c"/><ellipse cx="72" cy="37" rx="7" ry="3.5" fill="#f43f5e"/><circle cx="80" cy="22" r="5" fill="#86efac"/></svg>);
+        case 'fountain': return (<svg width="86" height="80" viewBox="0 0 86 80"><ellipse cx="43" cy="58" rx="35" ry="13" fill={color} stroke={s} strokeWidth="2"/><rect x="37" y="28" width="12" height="30" rx="4" fill="#e2e8f0" stroke={s} strokeWidth="1.8"/><path d="M43 28 Q24 14 20 46" fill="none" stroke="#38bdf8" strokeWidth="3" strokeLinecap="round"/><path d="M43 28 Q62 14 66 46" fill="none" stroke="#38bdf8" strokeWidth="3" strokeLinecap="round"/></svg>);
+        case 'fence': return (<svg width="114" height="48" viewBox="0 0 114 48"><rect x="4" y="18" width="106" height="6" fill={color} stroke={s} strokeWidth="1.5"/><rect x="4" y="32" width="106" height="6" fill={color} stroke={s} strokeWidth="1.5"/>{[12,32,52,72,92].map(x => <rect key={x} x={x} y="6" width="12" height="36" rx="3" fill={color} stroke={s} strokeWidth="1.5"/>)}</svg>);
+        default: return (<svg width="68" height="58" viewBox="0 0 68 58"><rect x="8" y="10" width="52" height="38" rx="10" fill={color} stroke={s} strokeWidth="2"/><rect x="14" y="15" width="40" height="8" rx="4" fill="#fff" opacity="0.28"/></svg>);
       }
     }
 
+    // Dữ liệu tùy chỉnh nhân vật đầy đủ + phần mở rộng (Mũ, Túi xách, Khác)
     const GENDERS = [['female', '♀ Nữ'], ['male', '♂ Nam'], ['nonbinary', '⚧ Phi nhị giới']];
     const HAIR_STYLES = [
       ['short', 'Ngắn'], ['long', 'Dài'], ['shoulder', 'Ngang vai'], ['layer', 'Layer'],
@@ -523,25 +276,38 @@
       ['blunt', 'Mái bằng'], ['wispy', 'Mái thưa'], ['curtain', 'Mái bay'], ['side', 'Mái lệch'], ['none', 'Không mái'],
     ];
     const HAIR_ACCESSORIES = [
-      ['none', 'Không'], ['bow', '🎀 Nơ'], ['clip', '📎 Kẹp tóc'], ['headband', '👑 Băng đô'], ['catears', '🐱 Tai mèo'],
+      ['none', 'Không'], ['bow', '🎀 Nơ'], ['clip', '📎 Kẹp'], ['headband', '👑 Băng đô'], ['catears', '🐱 Tai mèo'],
     ];
     const HAIR_COLORS = [
       '#1e1b18', '#6b4226', '#d97706', '#f1f5f9', '#f472b6', '#38bdf8', '#a78bfa',
       '#fbcfe8', '#bae6fd', '#ddd6fe', '#bbf7d0', '#fed7aa', '#fef08a',
     ];
     const OUTFIT_STYLES = [
-      ['hoodie', 'Hoodie'], ['dress', 'Váy'], ['shirt', 'Sơ mi'], ['tee_pants', 'Áo thun + quần'],
-      ['jacket', 'Áo khoác'], ['pajamas', 'Pijama'], ['babydoll', 'Babydoll'], ['oversized_knit', 'Len rộng'],
-      ['pleated_set', 'Chân váy xếp ly'], ['school_uniform', 'Đồng phục'], ['cardigan', 'Cardigan'], ['ulzzang', 'Ulzzang'],
-      ['kimono', 'Kimono'], ['yukata', 'Yukata'], ['anime_uniform', 'Đồng phục anime'], ['princess_gown', 'Váy công chúa'],
-      ['leather_jacket', 'Áo khoác da'], ['plush_suit', 'Đồ thú bông'],
-      ['xmas', '🎄 Noel'], ['halloween', '🎃 Halloween'], ['tet', '🧧 Tết'], ['summer', '☀️ Mùa hè'],
+      ['hoodie', 'Hoodie'], ['dress', 'Váy'], ['shirt', 'Sơ mi'], ['tee_pants', 'Áo thun'],
+      ['jacket', 'Khoác'], ['pajamas', 'Pijama'], ['babydoll', 'Babydoll'], ['oversized_knit', 'Len rộng'],
+      ['pleated_set', 'Xếp ly'], ['school_uniform', 'Đồng phục'], ['cardigan', 'Cardigan'], ['ulzzang', 'Ulzzang'],
+      ['kimono', 'Kimono'], ['yukata', 'Yukata'], ['anime_uniform', 'Anime'], ['princess_gown', 'Công chúa'],
+      ['leather_jacket', 'Áo da'], ['plush_suit', 'Thú bông'],
+      ['xmas', '🎄 Noel'], ['halloween', '🎃 Hallo'], ['tet', '🧧 Tết'], ['summer', '☀️ Hè'],
     ];
     const SHOE_STYLES = [
-      ['sneaker', 'Sneaker'], ['boots', 'Boots'], ['loafers', 'Giày học sinh'], ['heels', 'Giày công chúa'], ['sandals', 'Dép mùa hè'],
+      ['sneaker', 'Sneaker'], ['boots', 'Boots'], ['loafers', 'Học sinh'], ['heels', 'Công chúa'], ['sandals', 'Dép'],
     ];
     const SOCK_STYLES = [
-      ['none', 'Không tất'], ['ankle', 'Tất ngắn'], ['crew', 'Tất cổ cao'], ['thigh', 'Tất đùi'],
+      ['none', 'Không'], ['ankle', 'Ngắn'], ['crew', 'Cổ cao'], ['thigh', 'Tất đùi'],
+    ];
+    const BAG_STYLES = [
+      ['none', 'Không'], ['pink_tote', '👜 Túi hồng'], ['cat_bag', '🐱 Túi mèo'], ['star_bag', '⭐ Túi sao'],
+      ['blue_satchel', '💙 Túi xanh'], ['backpack', '🎒 Balo'], ['bear_pack', '🧸 Balo gấu'], ['crossbody', '🟫 Đeo chéo'],
+    ];
+    const HAT_STYLES = [
+      ['none', 'Không'], ['cap_pink', '🧢 Mũ hồng'], ['cap_black', '🧢 Mũ đen'], ['bear_hat', '🐻 Mũ gấu'],
+      ['bunny_hat', '🐰 Mũ thỏ'], ['beanie', '🧶 Mũ len'], ['beret', '🎨 Beret'], ['straw_hat', '👒 Mũ rơm'],
+    ];
+    const EXTRA_ITEMS = [
+      ['none', 'Không'], ['bow', '🎀 Nơ'], ['star', '⭐ Sao'], ['heart', '💖 Tim'], ['flower', '🌸 Hoa'],
+      ['strawberry', '🍓 Dâu'], ['carrot', '🥕 Cà rốt'], ['cloud', '☁️ Mây'], ['bear', '🧸 Gấu'],
+      ['ball', '⚽ Bóng'], ['skate', '🛹 Ván trượt'], ['dino', '🦖 Khủng long'],
     ];
     const EXPRESSIONS = [
       { id: 'happy', label: '😊 Vui vẻ' }, { id: 'grin', label: '😁 Cười tươi' }, { id: 'closed_smile', label: '😌 Nhắm mắt' },
@@ -551,27 +317,26 @@
       { id: 'wink', label: '😉 Nháy mắt' }, { id: 'tongue', label: '😜 Lè lưỡi' }, { id: 'pout', label: '😗 Chu môi' },
       { id: 'sleepy', label: '😴 Buồn ngủ' }, { id: 'yawn', label: '🥱 Ngáp' }, { id: 'blank', label: '😶 Ngơ ngác' },
       { id: 'clingy', label: '🥺 Làm nũng' }, { id: 'mischievous', label: '😏 Tinh nghịch' }, { id: 'confident', label: '😎 Tự tin' },
-      { id: 'cry', label: '😭 Khóc dễ thương' }, { id: 'smug', label: '😈 Cười gian' }, { id: 'love', label: '😍 Thả tim' },
+      { id: 'cry', label: '😭 Khóc' }, { id: 'smug', label: '😈 Cười gian' }, { id: 'love', label: '😍 Thả tim' },
     ];
     const POSES = [
-      { id: 'stand', label: 'Đứng' }, { id: 'wave', label: 'Vẫy tay chào' }, { id: 'jump', label: 'Nhảy vui vẻ' },
-      { id: 'hop', label: 'Nhún nhảy' }, { id: 'sit', label: 'Ngồi' }, { id: 'sleep', label: 'Nằm ngủ' },
-      { id: 'walk', label: 'Đi bộ' }, { id: 'run', label: 'Chạy' }, { id: 'pose_arm', label: 'Giơ tay tạo dáng' },
-      { id: 'heart_hand', label: 'Thả tim' }, { id: 'blow_kiss', label: 'Nụ hôn gió' }, { id: 'hug_plush', label: 'Ôm gấu bông' },
+      { id: 'stand', label: 'Đứng' }, { id: 'wave', label: 'Vẫy tay' }, { id: 'jump', label: 'Nhảy vui' },
+      { id: 'hop', label: 'Nhún' }, { id: 'sit', label: 'Ngồi' }, { id: 'sleep', label: 'Nằm ngủ' },
+      { id: 'walk', label: 'Đi bộ' }, { id: 'run', label: 'Chạy' }, { id: 'pose_arm', label: 'Tạo dáng' },
+      { id: 'heart_hand', label: 'Thả tim' }, { id: 'blow_kiss', label: 'Hôn gió' }, { id: 'hug_plush', label: 'Ôm gấu' },
       { id: 'chin', label: 'Chống cằm' }, { id: 'crossed', label: 'Khoanh tay' }, { id: 'dance', label: 'Nhảy múa' },
       { id: 'clap', label: 'Vỗ tay' }, { id: 'photo_pose', label: 'Chụp ảnh' }, { id: 'hold_hand', label: 'Nắm tay' },
       { id: 'high_five', label: 'High-five' }, { id: 'shoulder_hug', label: 'Ôm vai' },
     ];
     const ACCESSORIES = [
-      ['none', 'Không'], ['glasses', '👓 Kính mắt'], ['sunglasses', '🕶️ Kính râm'],
-      ['beanie', '🧶 Mũ len'], ['cap', '🧢 Lưỡi trai'], ['bunny_hat', '🐰 Mũ tai thỏ'],
-      ['crown', '👑 Vương miện'], ['earrings', '💎 Khuyên tai'], ['necklace', '📿 Vòng cổ'],
-      ['bracelet', '⭕ Vòng tay'], ['bag', '👜 Túi xách'], ['backpack', '🎒 Balo'],
-      ['umbrella', '☂️ Ô'], ['wings', '🪽 Cánh thiên thần'], ['cat_ears', '🐱 Tai mèo'], ['bunny_ears', '🐇 Tai thỏ'],
+      ['none', 'Không'], ['glasses', '👓 Kính'], ['sunglasses', '🕶️ Râm'],
+      ['headphone', '🎧 Tai nghe'], ['scarf', '🧣 Khăn'], ['crown', '👑 Vương miện'],
+      ['earrings', '💎 Khuyên'], ['necklace', '📿 Vòng'], ['umbrella', '☂️ Ô'],
+      ['wings', '🪽 Cánh'], ['cat_ears', '🐱 Tai mèo'], ['bunny_ears', '🐇 Tai thỏ'],
     ];
     const PETS = [
-      ['none', 'Không thú cưng'], ['bear', '🧸 Gấu bông'], ['cat', '🐱 Mèo mini'],
-      ['dog', '🐶 Chó mini'], ['rabbit', '🐰 Thỏ mini'], ['fox', '🦊 Cáo mini'],
+      ['none', 'Không'], ['bear', '🧸 Gấu'], ['cat', '🐱 Mèo'],
+      ['dog', '🐶 Chó'], ['rabbit', '🐰 Thỏ'], ['fox', '🦊 Cáo'],
     ];
     const SKIN_COLORS = ['#ffe8d6', '#f9d5b8', '#f1c27d', '#e0ac69', '#8d5524'];
     const OUTFIT_COLORS = ['#a78bfa', '#f472b6', '#38bdf8', '#4ade80', '#fbbf24', '#f87171', '#334155', '#fda4af', '#c4b5fd'];
@@ -586,7 +351,7 @@
       skinColor: '#ffe8d6', eyeColor: '#4c1d95',
       outfitStyle: 'hoodie', outfitColor: '#a78bfa', bottomColor: '#334155',
       shoeStyle: 'sneaker', shoeColor: '#ffffff', sockStyle: 'crew',
-      accessory: 'none', pet: 'none',
+      accessory: 'none', hat: 'none', bag: 'none', extraItem: 'none', pet: 'none',
       expression: 'happy', pose: 'stand',
     };
 
@@ -597,42 +362,42 @@
 
     function RoomBackdrop({ roomId }) {
       if (roomId === 'cafe') return (
-        <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 800 420" preserveAspectRatio="xMidYMid slice">
+        <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 800 420" preserveAspectRatio="none">
           <rect x="60" y="45" width="180" height="150" rx="14" fill="#fffbeb" stroke="#d97706" strokeWidth="6" />
           <line x1="150" y1="45" x2="150" y2="195" stroke="#d97706" strokeWidth="4" />
           <line x1="60" y1="120" x2="240" y2="120" stroke="#d97706" strokeWidth="4" />
           <rect x="520" y="60" width="210" height="75" rx="8" fill="#451a03" />
-          <text x="625" y="92" textAnchor="middle" fill="#fde68a" fontSize="16" fontWeight="bold">CAFE MENU</text>
+          <text x="625" y="103" textAnchor="middle" fill="#fde68a" fontSize="18" fontWeight="bold">CAFE MENU</text>
           <ellipse cx="390" cy="300" rx="58" ry="18" fill="#fef3c7" stroke="#d97706" strokeWidth="3" />
         </svg>
       );
       if (roomId === 'bedroom') return (
-        <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 800 420" preserveAspectRatio="xMidYMid slice">
+        <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 800 420" preserveAspectRatio="none">
           <rect x="540" y="45" width="160" height="130" rx="14" fill="#312e81" stroke="#c4b5fd" strokeWidth="6" />
           <circle cx="655" cy="85" r="16" fill="#fef08a" />
           <rect x="70" y="210" width="240" height="90" rx="16" fill="#f472b6" opacity="0.85" />
         </svg>
       );
       if (roomId === 'classroom') return (
-        <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 800 420" preserveAspectRatio="xMidYMid slice">
+        <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 800 420" preserveAspectRatio="none">
           <rect x="190" y="45" width="420" height="140" rx="10" fill="#166534" stroke="#92400e" strokeWidth="8" />
           <text x="400" y="110" textAnchor="middle" fill="#fef9c3" fontSize="22" fontWeight="bold">ChibiVerse Class ✨</text>
         </svg>
       );
       if (roomId === 'beach') return (
-        <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 800 420" preserveAspectRatio="xMidYMid slice">
+        <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 800 420" preserveAspectRatio="none">
           <circle cx="670" cy="70" r="36" fill="#fde047" />
           <path d="M0 205 Q100 185 200 205 T400 205 T600 205 T800 205 L800 265 L0 265 Z" fill="#0ea5e9" opacity="0.7" />
         </svg>
       );
       if (roomId === 'park') return (
-        <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 800 420" preserveAspectRatio="xMidYMid slice">
+        <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 800 420" preserveAspectRatio="none">
           <ellipse cx="180" cy="280" rx="220" ry="70" fill="#4ade80" /><ellipse cx="640" cy="285" rx="240" ry="75" fill="#22c55e" />
           <rect x="110" y="160" width="24" height="100" fill="#92400e" /><circle cx="122" cy="135" r="52" fill="#16a34a" />
         </svg>
       );
       if (roomId === 'milktea') return (
-        <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 800 420" preserveAspectRatio="xMidYMid slice">
+        <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 800 420" preserveAspectRatio="none">
           <rect x="80" y="55" width="220" height="70" rx="14" fill="#fff1f2" stroke="#f472b6" strokeWidth="4" />
           <text x="190" y="98" textAnchor="middle" fill="#be185d" fontSize="20" fontWeight="bold">BOBA & TEA</text>
           <rect x="560" y="160" width="44" height="76" rx="10" fill="#fef3c7" stroke="#d97706" strokeWidth="3" />
@@ -641,7 +406,7 @@
         </svg>
       );
       if (roomId === 'rooftop') return (
-        <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 800 420" preserveAspectRatio="xMidYMid slice">
+        <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 800 420" preserveAspectRatio="none">
           <circle cx="640" cy="145" r="58" fill="#fef08a" opacity="0.85" />
           <rect x="40" y="170" width="110" height="130" rx="6" fill="#475569" opacity="0.6" />
           <rect x="650" y="190" width="110" height="110" rx="6" fill="#334155" opacity="0.6" />
@@ -649,7 +414,7 @@
         </svg>
       );
       if (roomId === 'cinema') return (
-        <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 800 420" preserveAspectRatio="xMidYMid slice">
+        <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 800 420" preserveAspectRatio="none">
           <rect x="170" y="45" width="460" height="175" rx="10" fill="#f8fafc" stroke="#f43f5e" strokeWidth="8" />
           <text x="400" y="140" textAnchor="middle" fill="#312e81" fontSize="24" fontWeight="bold">NOW SHOWING</text>
           <path d="M90 45 L170 45 L170 255 L90 255 Z" fill="#be123c" />
@@ -657,18 +422,14 @@
         </svg>
       );
       if (roomId === 'sakura') return (
-        <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 800 420" preserveAspectRatio="xMidYMid slice">
+        <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 800 420" preserveAspectRatio="none">
           <rect x="115" y="170" width="26" height="110" fill="#78350f" />
-          <circle cx="128" cy="135" r="56" fill="#f9a8d4" />
-          <circle cx="88" cy="152" r="36" fill="#fbcfe8" />
-          <circle cx="170" cy="150" r="38" fill="#f472b6" opacity="0.85" />
-          {[[260,110],[380,165],[510,95],[620,180],[710,125]].map(([cx,cy], i) => (
-            <ellipse key={i} cx={cx} cy={cy} rx="8" ry="4.5" fill="#f472b6" transform={`rotate(${i * 28} ${cx} ${cy})`} />
-          ))}
+          <circle cx="128" cy="135" r="56" fill="#f9a8d4" /><circle cx="88" cy="152" r="36" fill="#fbcfe8" /><circle cx="170" cy="150" r="38" fill="#f472b6" opacity="0.85" />
+          {[[260,110],[380,165],[510,95],[620,180],[710,125]].map(([cx,cy], i) => <ellipse key={i} cx={cx} cy={cy} rx="8" ry="4.5" fill="#f472b6" transform={`rotate(${i * 28} ${cx} ${cy})`} />)}
         </svg>
       );
       return (
-        <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 800 420" preserveAspectRatio="xMidYMid slice">
+        <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 800 420" preserveAspectRatio="none">
           {[[60,40],[150,90],[280,50],[430,85],[560,35],[710,95]].map(([cx,cy], i) => <circle key={i} cx={cx} cy={cy} r={2.2} fill="#fff" opacity="0.9" />)}
           <circle cx="170" cy="120" r="42" fill="#a78bfa" />
         </svg>
@@ -687,7 +448,8 @@
         skinColor = '#ffe8d6', eyeColor = '#4c1d95',
         outfitStyle = 'hoodie', outfitColor = '#a78bfa', bottomColor = '#334155',
         shoeStyle = 'sneaker', shoeColor = '#ffffff', sockStyle = 'crew',
-        accessory = 'none', expression = 'happy', pose = 'stand',
+        accessory = 'none', hat = 'none', bag = 'none', extraItem = 'none',
+        expression = 'happy', pose = 'stand',
       } = cfg;
       const isSit = pose === 'sit', isSleep = pose === 'sleep';
       const isJump = pose === 'jump', isHop = pose === 'hop' || pose === 'run';
@@ -701,6 +463,7 @@
       const isClosedEye = ['closed_smile', 'sleepy', 'yawn'].includes(expression);
       const isHappyEye = ['happy', 'grin', 'blush'].includes(expression);
       const isSadEye = ['sad', 'disappointed', 'cry'].includes(expression);
+      const extraMap = { bow:'🎀', star:'⭐', heart:'💖', flower:'🌸', strawberry:'🍓', carrot:'🥕', cloud:'☁️', bear:'🧸', ball:'⚽', skate:'🛹', dino:'🦖' };
 
       return (
         <svg width={size} height={size * 1.25} viewBox="0 0 120 150" className={animClass}>
@@ -711,7 +474,9 @@
               <path d="M80 94 Q114 64 104 106 Q92 112 78 104 Z" fill="#fff" stroke="#e9d5ff" strokeWidth="2" />
             </g>
           )}
-          {accessory === 'backpack' && <rect x="40" y="84" width="40" height="32" rx="9" fill="#6366f1" opacity="0.85" />}
+          {(bag === 'backpack' || bag === 'bear_pack') && (
+            <rect x="38" y="84" width="44" height="32" rx="10" fill={bag === 'bear_pack' ? '#d9a066' : '#6366f1'} opacity="0.9" />
+          )}
           <g transform={isSleep ? 'rotate(-75 60 112) translate(-18, 12)' : ''}>
             {hairStyle === 'long' && <path d="M22 50 Q20 116 34 128 L86 128 Q100 116 98 50 Z" fill={hairColor} />}
             {hairStyle === 'shoulder' && <path d="M22 50 Q20 98 34 106 L86 106 Q100 98 98 50 Z" fill={hairColor} />}
@@ -750,11 +515,7 @@
             {outfitStyle === 'hoodie' && <path d="M48 84 Q60 96 72 84" fill="none" stroke="rgba(255,255,255,0.65)" strokeWidth="3" strokeLinecap="round" />}
             {outfitStyle === 'shirt' && <polygon points="56,86 64,86 60,108" fill="#fb7185" />}
             {outfitStyle === 'tee_pants' && <rect x="41" y="110" width="38" height="12" rx="4" fill={bottomColor} />}
-            {outfitStyle === 'leather_jacket' && <rect x="57" y="84" width="6" height="36" fill="#0f172a" opacity="0.7" />}
-            {outfitStyle === 'xmas' && <path d="M38 114 L82 114" stroke="#fff" strokeWidth="5" strokeLinecap="round" />}
-            {outfitStyle === 'tet' && <circle cx="60" cy="98" r="5" fill="#fde047" />}
-            {outfitStyle === 'princess_gown' && <path d="M32 118 Q60 128 88 118" fill="none" stroke="#fde047" strokeWidth="3" />}
-            {outfitStyle === 'plush_suit' && <><circle cx="44" cy="84" r="7" fill={outfitColor} /><circle cx="76" cy="84" r="7" fill={outfitColor} /></>}
+            {accessory === 'scarf' && <rect x="36" y="82" width="48" height="10" rx="5" fill="#fb7185" />}
             {isCrossed ? (
               <rect x="36" y="92" width="48" height="13" rx="6.5" fill={outfitColor} stroke="rgba(0,0,0,0.08)" />
             ) : isHugPlush ? (
@@ -768,13 +529,16 @@
                 </g>
               </>
             )}
-            {accessory === 'bag' && <rect x="82" y="102" width="16" height="16" rx="4" fill="#f472b6" />}
+            {['pink_tote','cat_bag','star_bag','blue_satchel','crossbody'].includes(bag) && (
+              <rect x="82" y="102" width="16" height="16" rx="5"
+                fill={bag === 'pink_tote' ? '#f472b6' : bag === 'blue_satchel' ? '#93c5fd' : bag === 'crossbody' ? '#a16207' : bag === 'star_bag' ? '#1e293b' : '#fef3c7'}
+                stroke="#64748b" strokeWidth="1.2" />
+            )}
             {accessory === 'umbrella' && <g><line x1="96" y1="54" x2="96" y2="122" stroke="#64748b" strokeWidth="3" /><path d="M74 66 Q96 38 118 66 Z" fill="#38bdf8" /></g>}
             <rect x="22" y="22" width="76" height="68" rx="34" fill={skinColor} stroke="rgba(0,0,0,0.06)" strokeWidth="2" />
             <ellipse cx="36" cy="68" rx="7.5" ry="4.5" fill="#fb7185" opacity={['shy', 'blush', 'embarrassed', 'love', 'clingy'].includes(expression) ? '0.78' : '0.3'} />
             <ellipse cx="84" cy="68" rx="7.5" ry="4.5" fill="#fb7185" opacity={['shy', 'blush', 'embarrassed', 'love', 'clingy'].includes(expression) ? '0.78' : '0.3'} />
-            {accessory === 'earrings' && <><circle cx="22" cy="70" r="3.5" fill="#38bdf8" /><circle cx="98" cy="70" r="3.5" fill="#38bdf8" /></>}
-            {accessory === 'necklace' && <path d="M44 86 Q60 96 76 86" fill="none" stroke="#fbbf24" strokeWidth="3" />}
+            {accessory === 'headphone' && <g><path d="M22 52 Q60 12 98 52" fill="none" stroke="#ef4444" strokeWidth="5"/><rect x="16" y="48" width="10" height="20" rx="5" fill="#ef4444"/><rect x="94" y="48" width="10" height="20" rx="5" fill="#ef4444"/></g>}
             {isClosedEye ? (
               <g stroke="#334155" strokeWidth="2.6" fill="none" strokeLinecap="round"><path d="M38 58 Q44 63 50 58" /><path d="M70 58 Q76 63 82 58" /></g>
             ) : expression === 'wink' ? (
@@ -792,10 +556,9 @@
                 {isSadEye && <g stroke={hairColor} strokeWidth="2.2" strokeLinecap="round"><line x1="36" y1="49" x2="50" y2="45" /><line x1="84" y1="49" x2="70" y2="45" /></g>}
               </g>
             )}
-            {expression === 'angry' && <g stroke={hairColor} strokeWidth="3" strokeLinecap="round"><line x1="36" y1="45" x2="50" y2="49" /><line x1="84" y1="45" x2="70" y2="49" /></g>}
             {(expression === 'happy' || expression === 'grin' || expression === 'love' || expression === 'closed_smile') && <path d="M52 71 Q60 80 68 71" fill="none" stroke="#be123c" strokeWidth="2.5" strokeLinecap="round" />}
             {(expression === 'shy' || expression === 'blush' || expression === 'embarrassed' || expression === 'sleepy' || expression === 'blank') && <path d="M55 72 Q60 75 65 72" fill="none" stroke="#be123c" strokeWidth="2" strokeLinecap="round" />}
-            {(expression === 'surprised' || expression === 'shocked' || expression === 'yawn') && <ellipse cx="60" cy="74" rx={expression === 'yawn' ? '5.5' : '4.2'} ry={expression === 'yawn' ? '6.5' : '4.5'} fill="#fb7185" stroke="#be123c" strokeWidth="1.5" />}
+            {(expression === 'surprised' || expression === 'shocked' || expression === 'yawn') && <ellipse cx="60" cy="74" rx="4.5" ry="5" fill="#fb7185" stroke="#be123c" strokeWidth="1.5" />}
             {expression === 'tongue' && <g><path d="M53 72 Q60 77 67 72" fill="none" stroke="#be123c" strokeWidth="2.2" /><ellipse cx="62" cy="77" rx="4" ry="5" fill="#fb7185" /></g>}
             {expression === 'pout' && <path d="M56 74 Q60 71 64 74" fill="none" stroke="#be123c" strokeWidth="2.5" strokeLinecap="round" />}
             {(expression === 'mischievous' || expression === 'smug' || expression === 'confident') && <path d="M53 74 Q62 79 69 69" fill="none" stroke="#be123c" strokeWidth="2.5" strokeLinecap="round" />}
@@ -805,21 +568,25 @@
             {bangStyle === 'curtain' && <path d="M20 48 Q22 14 60 14 Q98 14 100 48 L74 36 L60 54 L46 36 Z" fill={hairColor} />}
             {bangStyle === 'side' && <path d="M20 48 Q22 14 60 14 Q98 14 100 48 L36 52 Z" fill={hairColor} />}
             {bangStyle === 'none' && <path d="M22 44 Q24 14 60 14 Q96 14 98 44 Q60 22 22 44 Z" fill={hairColor} />}
-            {hairStyle === 'spiky' && <path d="M30 22 L42 6 L54 20 L66 4 L78 20 L90 10 L92 26 Z" fill={hairColor} />}
-            {hairStyle === 'chibi' && <circle cx="60" cy="18" r="10" fill={hairColor} />}
             {hairAcc === 'bow' && <g fill="#f472b6" transform="translate(76, 16) rotate(18)"><ellipse cx="-8" cy="0" rx="8" ry="5" /><ellipse cx="8" cy="0" rx="8" ry="5" /><circle cx="0" cy="0" r="3.5" fill="#fbcfe8" /></g>}
             {hairAcc === 'clip' && <rect x="34" y="34" width="14" height="5" rx="2.5" fill="#fbbf24" transform="rotate(-18 34 34)" />}
             {hairAcc === 'headband' && <path d="M24 38 Q60 10 96 38" fill="none" stroke="#f472b6" strokeWidth="5" strokeLinecap="round" />}
             {hairAcc === 'catears' && <g fill={hairColor}><polygon points="28,28 24,6 44,18" /><polygon points="92,28 96,6 76,18" /></g>}
             {accessory === 'glasses' && <g fill="none" stroke="#334155" strokeWidth="2.5"><circle cx="44" cy="58" r="11" /><circle cx="76" cy="58" r="11" /><line x1="55" y1="58" x2="65" y2="58" /></g>}
             {accessory === 'sunglasses' && <g fill="#0f172a"><rect x="32" y="50" width="24" height="14" rx="4" /><rect x="64" y="50" width="24" height="14" rx="4" /><line x1="56" y1="56" x2="64" y2="56" stroke="#0f172a" strokeWidth="3" /></g>}
-            {accessory === 'beanie' && <path d="M22 44 Q60 2 98 44 Z" fill="#ec4899" />}
-            {accessory === 'cap' && <g><path d="M22 42 Q60 8 98 42 Z" fill="#3b82f6" /><rect x="44" y="36" width="52" height="7" rx="3" fill="#1d4ed8" /></g>}
-            {accessory === 'bunny_hat' && <g fill="#fff" stroke="#f9a8d4" strokeWidth="2"><ellipse cx="38" cy="14" rx="7" ry="18" /><ellipse cx="82" cy="14" rx="7" ry="18" /><path d="M22 44 Q60 12 98 44 Z" /></g>}
             {accessory === 'crown' && <polygon points="36,24 44,8 60,20 76,8 84,24" fill="#fbbf24" stroke="#d97706" strokeWidth="1.5" />}
             {accessory === 'cat_ears' && <g fill="#f9a8d4"><polygon points="28,28 24,6 44,18" /><polygon points="92,28 96,6 76,18" /></g>}
             {accessory === 'bunny_ears' && <g fill="#fff" stroke="#f472b6" strokeWidth="2"><ellipse cx="38" cy="14" rx="6.5" ry="17" /><ellipse cx="82" cy="14" rx="6.5" ry="17" /></g>}
+            {/* Mũ mở rộng */}
+            {hat === 'cap_pink' && <g><path d="M22 42 Q60 8 98 42 Z" fill="#f9a8d4" /><rect x="44" y="36" width="52" height="7" rx="3" fill="#ec4899" /></g>}
+            {hat === 'cap_black' && <g><path d="M22 42 Q60 8 98 42 Z" fill="#334155" /><rect x="44" y="36" width="52" height="7" rx="3" fill="#0f172a" /></g>}
+            {hat === 'beanie' && <path d="M22 44 Q60 2 98 44 Z" fill="#fbbf24" />}
+            {hat === 'beret' && <ellipse cx="60" cy="24" rx="36" ry="14" fill="#f43f5e" />}
+            {hat === 'straw_hat' && <g><ellipse cx="60" cy="36" rx="48" ry="10" fill="#fde68a" stroke="#d97706" strokeWidth="1.5"/><path d="M32 36 Q60 6 88 36 Z" fill="#fcd34d" stroke="#d97706" strokeWidth="1.5"/></g>}
+            {hat === 'bear_hat' && <g fill="#fef3c7" stroke="#b45309" strokeWidth="1.5"><circle cx="32" cy="18" r="9"/><circle cx="88" cy="18" r="9"/><path d="M22 42 Q60 12 98 42 Z"/></g>}
+            {hat === 'bunny_hat' && <g fill="#fff" stroke="#f9a8d4" strokeWidth="2"><ellipse cx="38" cy="14" rx="7" ry="18" /><ellipse cx="82" cy="14" rx="7" ry="18" /><path d="M22 44 Q60 12 98 44 Z" /></g>}
           </g>
+          {extraItem && extraItem !== 'none' && <text x="6" y="34" fontSize="18" className="anim-pet">{extraMap[extraItem]}</text>}
           {isHeartHand && <text x="86" y="42" fill="#f43f5e" fontSize="14" className="anim-heart">💕</text>}
           {(isSleep || expression === 'sleepy' || expression === 'yawn') && <text x="86" y="24" fill="#6d28d9" fontSize="13" fontWeight="900">zZz</text>}
         </svg>
@@ -970,9 +737,7 @@
           })
           .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, (payload) => {
             fetchAllProfiles();
-            if (payload.new && me && payload.new.auth_user_id === me.auth_user_id) {
-              setMe(payload.new);
-            }
+            if (payload.new && me && payload.new.auth_user_id === me.auth_user_id) setMe(payload.new);
           })
           .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, (payload) => {
             const msg = payload.new;
@@ -989,39 +754,22 @@
             }
           })
           .subscribe(async (status) => {
-            if (status === 'SUBSCRIBED' && me?.id) {
-              await ch.track({ user_id: me.id, online_at: new Date().toISOString() });
-            }
+            if (status === 'SUBSCRIBED' && me?.id) await ch.track({ user_id: me.id, online_at: new Date().toISOString() });
           });
 
         return () => { sb.removeChannel(ch); };
       }, [me?.auth_user_id, me?.id, activeChat.type, activeChat.targetId, chatDrawerOpen]);
 
-      useEffect(() => {
-        fetchMessages(`${activeChat.type}:${activeChat.targetId}`);
-      }, [activeChat.type, activeChat.targetId, me?.id]);
-
-      useEffect(() => {
-        if (chatDrawerOpen) {
-          setUnreadCount(0);
-          setTimeout(() => scrollToBottom(false), 50);
-        }
-      }, [chatDrawerOpen]);
-
-      useEffect(() => {
-        if (!sb) localStorage.setItem('cbv_demo_profiles', JSON.stringify(profiles));
-      }, [profiles]);
-
-      useEffect(() => {
-        if (!sb) localStorage.setItem('cbv_demo_groups', JSON.stringify(groups));
-      }, [groups]);
+      useEffect(() => { fetchMessages(`${activeChat.type}:${activeChat.targetId}`); }, [activeChat.type, activeChat.targetId, me?.id]);
+      useEffect(() => { if (chatDrawerOpen) { setUnreadCount(0); setTimeout(() => scrollToBottom(false), 50); } }, [chatDrawerOpen]);
+      useEffect(() => { if (!sb) localStorage.setItem('cbv_demo_profiles', JSON.stringify(profiles)); }, [profiles]);
+      useEffect(() => { if (!sb) localStorage.setItem('cbv_demo_groups', JSON.stringify(groups)); }, [groups]);
 
       const handleAuth = async (e) => {
         e.preventDefault();
         setAuthError('');
         const email = authForm.email.trim();
         const password = authForm.password;
-
         if (!sb) {
           const id = normalizeId(authForm.customId || email.split('@')[0] || 'user.demo');
           const existing = profiles.find(p => p.id === id || p.email === email);
@@ -1029,43 +777,27 @@
             if (!existing) { setAuthError('Chế độ Demo: hãy đăng ký hoặc bấm Vào nhanh.'); return; }
             setMe(existing); setEditIdInput(existing.id); setHomeData(loadLocalHome(existing.id)); return;
           }
-          const created = {
-            id, email, name: authForm.name.trim() || id, bio: 'Demo user',
-            follows: ['mochi.cute'], room_id: 'cafe', x: 45, y: 65, bubble: 'Xin chào!',
-            home_data: EMPTY_HOME, avatar: { ...DEFAULT_AVATAR, gender: authForm.gender },
-          };
+          const created = { id, email, name: authForm.name.trim() || id, bio: 'Demo user', follows: ['mochi.cute'], room_id: 'cafe', x: 45, y: 65, bubble: 'Xin chào!', home_data: EMPTY_HOME, avatar: { ...DEFAULT_AVATAR, gender: authForm.gender } };
           setProfiles(p => [...p.filter(x => x.id !== id), created]);
           setMe(created); setEditIdInput(created.id); setHomeData(EMPTY_HOME);
           return;
         }
-
         if (authForm.mode === 'login') {
           const { data, error } = await sb.auth.signInWithPassword({ email, password });
           if (error) { setAuthError(error.message); return; }
           const { data: prof } = await sb.from('profiles').select('*').eq('auth_user_id', data.user.id).maybeSingle();
-          if (prof) {
-            setMe(prof); setEditIdInput(prof.id);
-            setHomeData(prof.home_data ? { ...EMPTY_HOME, ...prof.home_data } : loadLocalHome(prof.id));
-          }
+          if (prof) { setMe(prof); setEditIdInput(prof.id); setHomeData(prof.home_data ? { ...EMPTY_HOME, ...prof.home_data } : loadLocalHome(prof.id)); }
           fetchAllProfiles();
           return;
         }
-
         const customId = normalizeId(authForm.customId);
         if (customId.length < 3) { setAuthError('ID phải từ 3–20 ký tự (a-z, 0-9, ., _).'); return; }
         const { data: taken } = await sb.from('profiles').select('id').eq('id', customId).maybeSingle();
         if (taken) { setAuthError(`ID @${customId} đã được sử dụng.`); return; }
-
         const { data, error } = await sb.auth.signUp({ email, password });
         if (error) { setAuthError(error.message); return; }
         if (!data.user) { setAuthError('Hãy kiểm tra Gmail để xác nhận tài khoản rồi đăng nhập.'); return; }
-
-        const newProf = {
-          id: customId, auth_user_id: data.user.id, email,
-          name: authForm.name.trim() || customId, bio: 'Thành viên ChibiVerse',
-          follows: [], room_id: 'cafe', x: 45, y: 65, bubble: 'Mới tham gia!',
-          home_data: EMPTY_HOME, avatar: { ...DEFAULT_AVATAR, gender: authForm.gender },
-        };
+        const newProf = { id: customId, auth_user_id: data.user.id, email, name: authForm.name.trim() || customId, bio: 'Thành viên ChibiVerse', follows: [], room_id: 'cafe', x: 45, y: 65, bubble: 'Mới tham gia!', home_data: EMPTY_HOME, avatar: { ...DEFAULT_AVATAR, gender: authForm.gender } };
         const { error: insErr } = await sb.from('profiles').insert(newProf);
         if (insErr) { setAuthError(insErr.message); return; }
         setMe(newProf); setEditIdInput(newProf.id); setHomeData(EMPTY_HOME);
@@ -1086,31 +818,20 @@
         }
       };
 
-      const commitHome = (next) => {
-        setHomeHistory(h => ({ past: [...h.past.slice(-24), homeData], future: [] }));
-        setHomeData(next);
-      };
+      const commitHome = (next) => { setHomeHistory(h => ({ past: [...h.past.slice(-24), homeData], future: [] })); setHomeData(next); };
       const addFurniture = (tpl) => {
         if (visitTarget) return;
-        const item = {
-          id: 'f_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-          type: tpl.type, label: tpl.label, color: tpl.color,
-          x: 45 + (Math.random() * 14 - 7), y: 62 + (Math.random() * 12 - 6),
-          scale: 1, rotate: 0,
-        };
-        const list = [...(homeData[homeRoomId] || []), item];
-        commitHome({ ...homeData, [homeRoomId]: list });
+        const item = { id: 'f_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), type: tpl.type, label: tpl.label, color: tpl.color, x: 45 + (Math.random() * 14 - 7), y: 62 + (Math.random() * 12 - 6), scale: 1, rotate: 0 };
+        commitHome({ ...homeData, [homeRoomId]: [...(homeData[homeRoomId] || []), item] });
         setSelectedItemId(item.id);
       };
       const updateSelectedFurniture = (patch) => {
         if (visitTarget || !selectedItemId) return;
-        const list = (homeData[homeRoomId] || []).map(it => it.id === selectedItemId ? { ...it, ...patch } : it);
-        commitHome({ ...homeData, [homeRoomId]: list });
+        commitHome({ ...homeData, [homeRoomId]: (homeData[homeRoomId] || []).map(it => it.id === selectedItemId ? { ...it, ...patch } : it) });
       };
       const deleteSelectedFurniture = () => {
         if (visitTarget || !selectedItemId) return;
-        const list = (homeData[homeRoomId] || []).filter(it => it.id !== selectedItemId);
-        commitHome({ ...homeData, [homeRoomId]: list });
+        commitHome({ ...homeData, [homeRoomId]: (homeData[homeRoomId] || []).filter(it => it.id !== selectedItemId) });
         setSelectedItemId(null);
       };
       const undoHome = () => {
@@ -1183,7 +904,6 @@
         const row = { id: Date.now(), chat_key: key, sender_id: me.id, sender_name: me.name, text, created_at: new Date().toISOString() };
         setDraftMsg('');
         if (activeChat.type === 'room') await saveMyProfile({ bubble: text, room_id: roomId });
-
         if (!sb) {
           const map = JSON.parse(localStorage.getItem('cbv_demo_msgs') || '{}');
           const nextList = [...(map[key] || []), row];
@@ -1210,10 +930,7 @@
           const rect = homeStageRef.current.getBoundingClientRect();
           const x = Math.min(94, Math.max(6, ((e.clientX - rect.left) / rect.width) * 100));
           const y = Math.min(92, Math.max(12, ((e.clientY - rect.top) / rect.height) * 100));
-          setHomeData(prev => ({
-            ...prev,
-            [homeRoomId]: (prev[homeRoomId] || []).map(it => it.id === furnDragRef.current ? { ...it, x, y } : it),
-          }));
+          setHomeData(prev => ({ ...prev, [homeRoomId]: (prev[homeRoomId] || []).map(it => it.id === furnDragRef.current ? { ...it, x, y } : it) }));
           return;
         }
         if (panRef.current) {
@@ -1266,42 +983,29 @@
             <div className="pastel-card p-6 w-full max-w-md text-center">
               <div className="flex justify-center"><ChibiAvatar cfg={{ ...DEFAULT_AVATAR, pose: 'wave' }} size={96} /></div>
               <h1 className="text-3xl font-extrabold text-purple-700">ChibiVerse</h1>
-              <p className="text-xs text-purple-500 mb-4">
-                {HAS_SUPABASE ? 'Supabase Realtime đã bật — 2 Gmail tìm thấy nhau' : 'Đang ở chế độ Demo cục bộ (chưa gắn Supabase key)'}
-              </p>
+              <p className="text-xs text-purple-500 mb-4">{HAS_SUPABASE ? 'Supabase Realtime đã bật — 2 Gmail tìm thấy nhau' : 'Đang ở chế độ Demo cục bộ'}</p>
               <form onSubmit={handleAuth} className="space-y-3 text-left">
                 {authForm.mode === 'register' && (
                   <>
-                    <input required placeholder="Tên hiển thị" value={authForm.name} onChange={e => setAuthForm({ ...authForm, name: e.target.value })}
-                      className="w-full px-4 py-3 rounded-2xl border border-purple-200 text-sm focus:outline-none focus:ring-2 focus:ring-purple-400" />
+                    <input required placeholder="Tên hiển thị" value={authForm.name} onChange={e => setAuthForm({ ...authForm, name: e.target.value })} className="w-full px-4 py-3 rounded-2xl border border-purple-200 text-sm focus:outline-none focus:ring-2 focus:ring-purple-400" />
                     <div className="relative">
                       <span className="absolute left-4 top-3 text-purple-400 font-bold text-sm">@</span>
-                      <input required placeholder="Tự đặt ID (vd: linh.cute)" value={authForm.customId} onChange={e => setAuthForm({ ...authForm, customId: normalizeId(e.target.value) })}
-                        className="w-full pl-8 pr-4 py-3 rounded-2xl border border-purple-200 text-sm font-bold text-purple-700 focus:outline-none focus:ring-2 focus:ring-purple-400" />
+                      <input required placeholder="Tự đặt ID (vd: linh.cute)" value={authForm.customId} onChange={e => setAuthForm({ ...authForm, customId: normalizeId(e.target.value) })} className="w-full pl-8 pr-4 py-3 rounded-2xl border border-purple-200 text-sm font-bold text-purple-700 focus:outline-none focus:ring-2 focus:ring-purple-400" />
                     </div>
-                    <div className="flex gap-1.5">
-                      {GENDERS.map(([k, l]) => (
-                        <button type="button" key={k} onClick={() => setAuthForm(f => ({ ...f, gender: k }))}
-                          className={`flex-1 py-2.5 rounded-xl text-xs font-extrabold border ${authForm.gender === k ? 'bg-purple-500 text-white border-purple-500' : 'bg-white text-purple-700 border-purple-200'}`}>{l}</button>
-                      ))}
-                    </div>
+                    <div className="flex gap-1.5">{GENDERS.map(([k, l]) => (
+                      <button type="button" key={k} onClick={() => setAuthForm(f => ({ ...f, gender: k }))} className={`flex-1 py-2.5 rounded-xl text-xs font-extrabold border ${authForm.gender === k ? 'bg-purple-500 text-white border-purple-500' : 'bg-white text-purple-700 border-purple-200'}`}>{l}</button>
+                    ))}</div>
                   </>
                 )}
-                <input required type="email" placeholder="Gmail" value={authForm.email} onChange={e => setAuthForm({ ...authForm, email: e.target.value })}
-                  className="w-full px-4 py-3 rounded-2xl border border-purple-200 text-sm focus:outline-none focus:ring-2 focus:ring-purple-400" />
-                <input required type="password" placeholder="Mật khẩu (tối thiểu 6 ký tự)" value={authForm.password} onChange={e => setAuthForm({ ...authForm, password: e.target.value })}
-                  className="w-full px-4 py-3 rounded-2xl border border-purple-200 text-sm focus:outline-none focus:ring-2 focus:ring-purple-400" />
+                <input required type="email" placeholder="Gmail" value={authForm.email} onChange={e => setAuthForm({ ...authForm, email: e.target.value })} className="w-full px-4 py-3 rounded-2xl border border-purple-200 text-sm focus:outline-none focus:ring-2 focus:ring-purple-400" />
+                <input required type="password" placeholder="Mật khẩu (tối thiểu 6 ký tự)" value={authForm.password} onChange={e => setAuthForm({ ...authForm, password: e.target.value })} className="w-full px-4 py-3 rounded-2xl border border-purple-200 text-sm focus:outline-none focus:ring-2 focus:ring-purple-400" />
                 {authError && <p className="text-xs font-bold text-rose-500">{authError}</p>}
-                <button type="submit" className="w-full py-3 rounded-2xl bg-purple-500 hover:bg-purple-600 text-white font-bold shadow">
-                  {authForm.mode === 'login' ? 'Đăng nhập' : 'Đăng ký & tạo @ID'}
-                </button>
+                <button type="submit" className="w-full py-3 rounded-2xl bg-purple-500 hover:bg-purple-600 text-white font-bold shadow">{authForm.mode === 'login' ? 'Đăng nhập' : 'Đăng ký & tạo @ID'}</button>
               </form>
               {!HAS_SUPABASE && (
-                <button onClick={() => { setMe(SEED_PROFILES[0]); setEditIdInput(SEED_PROFILES[0].id); setHomeData(loadLocalHome(SEED_PROFILES[0].id)); }}
-                  className="w-full mt-3 py-2.5 rounded-2xl bg-pink-100 text-pink-700 font-bold text-sm">Vào nhanh Demo @mochi.cute</button>
+                <button onClick={() => { setMe(SEED_PROFILES[0]); setEditIdInput(SEED_PROFILES[0].id); setHomeData(loadLocalHome(SEED_PROFILES[0].id)); }} className="w-full mt-3 py-2.5 rounded-2xl bg-pink-100 text-pink-700 font-bold text-sm">Vào nhanh Demo @mochi.cute</button>
               )}
-              <p className="mt-4 text-xs text-slate-500 cursor-pointer hover:underline"
-                onClick={() => { setAuthError(''); setAuthForm(f => ({ ...f, mode: f.mode === 'login' ? 'register' : 'login' })); }}>
+              <p className="mt-4 text-xs text-slate-500 cursor-pointer hover:underline" onClick={() => { setAuthError(''); setAuthForm(f => ({ ...f, mode: f.mode === 'login' ? 'register' : 'login' })); }}>
                 {authForm.mode === 'login' ? 'Chưa có tài khoản? Đăng ký' : 'Đã có tài khoản? Đăng nhập'}
               </p>
             </div>
@@ -1331,8 +1035,7 @@
             </div>
             <div className="flex-1 max-w-md flex items-center bg-purple-50 border border-purple-100 rounded-full px-3.5 py-2">
               <span className="text-sm mr-1.5">🔎</span>
-              <input value={searchQuery} onChange={e => { setSearchQuery(e.target.value); if (e.target.value) setTab('friends'); }}
-                placeholder="Tìm @id hoặc tên..." className="bg-transparent w-full text-sm focus:outline-none" />
+              <input value={searchQuery} onChange={e => { setSearchQuery(e.target.value); if (e.target.value) setTab('friends'); }} placeholder="Tìm @id hoặc tên..." className="bg-transparent w-full text-sm focus:outline-none" />
               {searchQuery && <button onClick={() => setSearchQuery('')} className="text-sm text-slate-400 px-1">✕</button>}
             </div>
             <button onClick={() => setChatDrawerOpen(o => !o)} className="relative px-3.5 py-2 rounded-full bg-purple-500 text-white text-xs font-bold shrink-0">
@@ -1377,97 +1080,125 @@
                 <div className="space-y-3">
                   <div className="flex md:hidden gap-2">
                     <button onClick={() => setMobileSplit('space')} className={`flex-1 py-2.5 rounded-2xl text-xs font-extrabold ${mobileSplit === 'space' ? 'bg-purple-500 text-white shadow' : 'bg-white text-purple-700'}`}>🏡 Together Space</button>
-                    <button onClick={() => setMobileSplit('creator')} className={`flex-1 py-2.5 rounded-2xl text-xs font-extrabold ${mobileSplit === 'creator' ? 'bg-pink-500 text-white shadow' : 'bg-white text-pink-700'}`}>🎨 My Avatar</button>
+                    <button onClick={() => setMobileSplit('creator')} className={`flex-1 py-2.5 rounded-2xl text-xs font-extrabold ${mobileSplit === 'creator' ? 'bg-pink-500 text-white shadow' : 'bg-white text-pink-700'}`}>🎨 Tùy chỉnh nhân vật</button>
                   </div>
                   <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-                    <section className={`lg:col-span-4 pastel-card p-4 space-y-3 ${mobileSplit === 'creator' ? 'block' : 'hidden md:block'}`}>
+                    {/* Cột Tùy chỉnh nhân vật kiểu bảng thẻ bo tròn theo ảnh mẫu */}
+                    <section className={`lg:col-span-5 pastel-card p-3.5 space-y-2.5 ${mobileSplit === 'creator' ? 'block' : 'hidden md:block'}`}>
                       <div className="flex items-center justify-between">
-                        <h2 className="font-extrabold text-purple-700 text-base">My Avatar</h2>
+                        <span className="px-3 py-1 rounded-full bg-purple-100 text-purple-700 font-extrabold text-xs">✨ Tùy chỉnh nhân vật</span>
                         <div className="flex gap-1.5">
-                          <button onClick={() => setPreviewAction(p => p ? null : av.pose)} className="px-2.5 py-1.5 rounded-xl bg-purple-100 text-purple-700 text-xs font-bold">{previewAction ? 'Tắt' : '▶'}</button>
-                          <button onClick={() => saveMyProfile({ avatar: { ...av, hairStyle: HAIR_STYLES[Math.floor(Math.random() * HAIR_STYLES.length)][0], outfitColor: OUTFIT_COLORS[Math.floor(Math.random() * OUTFIT_COLORS.length)] } })}
-                            className="px-3 py-1.5 rounded-xl bg-pink-100 text-pink-700 text-xs font-bold">🎲</button>
+                          <button onClick={() => setPreviewAction(p => p ? null : av.pose)} title="Xem hành động" className="w-8 h-8 rounded-full bg-purple-50 border border-purple-200 text-purple-700 text-xs font-bold">🔄</button>
+                          <button onClick={() => saveMyProfile({ avatar: { ...av, hairStyle: HAIR_STYLES[Math.floor(Math.random() * HAIR_STYLES.length)][0], outfitColor: OUTFIT_COLORS[Math.floor(Math.random() * OUTFIT_COLORS.length)] } })} title="Ngẫu nhiên" className="w-8 h-8 rounded-full bg-pink-50 border border-pink-200 text-pink-700 text-xs font-bold">🎲</button>
                         </div>
                       </div>
-                      <div className="flex justify-center items-end gap-2 bg-gradient-to-b from-purple-50 to-pink-50 rounded-2xl py-2 border border-purple-100">
+                      <div className="flex justify-center items-end gap-2 bg-gradient-to-b from-purple-50/70 to-pink-50/70 rounded-2xl py-2.5 border border-purple-100">
                         <ChibiAvatar cfg={{ ...av, pose: previewAction || av.pose }} size={136} />
                         <PetSprite pet={av.pet} size={30} />
                       </div>
-                      <div className="space-y-2 text-xs max-h-[360px] overflow-y-auto pr-1">
-                        <div className="flex gap-1.5 overflow-x-auto no-scrollbar">{GENDERS.map(([k, l]) => (
-                          <button key={k} onClick={() => saveMyProfile({ avatar: { ...av, gender: k } })} className={`px-3 py-1.5 rounded-xl font-bold shrink-0 ${av.gender === k ? 'bg-indigo-500 text-white' : 'bg-indigo-50 text-indigo-700'}`}>{l}</button>
-                        ))}</div>
-                        <div className="flex gap-2">{SKIN_COLORS.map(c => (
-                          <button key={c} onClick={() => saveMyProfile({ avatar: { ...av, skinColor: c } })} className={`w-6 h-6 rounded-full border-2 ${av.skinColor === c ? 'border-purple-600 scale-110' : 'border-white'}`} style={{ background: c }} />
-                        ))}</div>
-                        <div className="font-bold text-slate-400">Tóc, Mái & Phụ kiện tóc</div>
-                        <div className="flex gap-1.5 overflow-x-auto no-scrollbar">{HAIR_STYLES.map(([k, l]) => (
-                          <button key={k} onClick={() => saveMyProfile({ avatar: { ...av, hairStyle: k } })} className={`px-2.5 py-1.5 rounded-xl font-bold shrink-0 ${av.hairStyle === k ? 'bg-purple-500 text-white' : 'bg-purple-50 text-purple-700'}`}>{l}</button>
-                        ))}</div>
-                        <div className="flex gap-1.5 overflow-x-auto no-scrollbar">{BANG_STYLES.map(([k, l]) => (
-                          <button key={k} onClick={() => saveMyProfile({ avatar: { ...av, bangStyle: k } })} className={`px-2.5 py-1.5 rounded-xl font-bold shrink-0 ${av.bangStyle === k ? 'bg-violet-500 text-white' : 'bg-violet-50 text-violet-700'}`}>{l}</button>
-                        ))}</div>
-                        <div className="flex gap-1.5 overflow-x-auto no-scrollbar">{HAIR_ACCESSORIES.map(([k, l]) => (
-                          <button key={k} onClick={() => saveMyProfile({ avatar: { ...av, hairAcc: k } })} className={`px-2.5 py-1.5 rounded-xl font-bold shrink-0 ${av.hairAcc === k ? 'bg-fuchsia-500 text-white' : 'bg-fuchsia-50 text-fuchsia-700'}`}>{l}</button>
-                        ))}</div>
-                        <div className="flex gap-1.5 flex-wrap">{HAIR_COLORS.map(c => (
-                          <button key={c} onClick={() => saveMyProfile({ avatar: { ...av, hairColor: c } })} className={`w-5 h-5 rounded-full border-2 ${av.hairColor === c ? 'border-purple-600 scale-110' : 'border-white'}`} style={{ background: c }} />
-                        ))}</div>
-                        <div className="font-bold text-slate-400">Trang phục, Giày & Tất</div>
-                        <div className="flex gap-1.5 overflow-x-auto no-scrollbar">{OUTFIT_STYLES.map(([k, l]) => (
-                          <button key={k} onClick={() => saveMyProfile({ avatar: { ...av, outfitStyle: k } })} className={`px-2.5 py-1.5 rounded-xl font-bold shrink-0 ${av.outfitStyle === k ? 'bg-pink-500 text-white' : 'bg-pink-50 text-pink-700'}`}>{l}</button>
-                        ))}</div>
-                        <div className="flex gap-1.5 flex-wrap">{OUTFIT_COLORS.map(c => (
-                          <button key={c} onClick={() => saveMyProfile({ avatar: { ...av, outfitColor: c } })} className={`w-5 h-5 rounded-full border-2 ${av.outfitColor === c ? 'border-purple-600 scale-110' : 'border-white'}`} style={{ background: c }} />
-                        ))}</div>
-                        <div className="flex gap-1.5 flex-wrap">{BOTTOM_COLORS.map(c => (
-                          <button key={c} onClick={() => saveMyProfile({ avatar: { ...av, bottomColor: c } })} className={`w-5 h-5 rounded-full border-2 ${av.bottomColor === c ? 'border-purple-600 scale-110' : 'border-white'}`} style={{ background: c }} />
-                        ))}</div>
-                        <div className="flex gap-1.5 overflow-x-auto no-scrollbar">{SHOE_STYLES.map(([k, l]) => (
-                          <button key={k} onClick={() => saveMyProfile({ avatar: { ...av, shoeStyle: k } })} className={`px-2.5 py-1.5 rounded-xl font-bold shrink-0 ${av.shoeStyle === k ? 'bg-amber-500 text-white' : 'bg-amber-50 text-amber-700'}`}>{l}</button>
-                        ))}</div>
-                        <div className="flex gap-1.5 flex-wrap">{SHOE_COLORS.map(c => (
-                          <button key={c} onClick={() => saveMyProfile({ avatar: { ...av, shoeColor: c } })} className={`w-5 h-5 rounded-full border-2 ${av.shoeColor === c ? 'border-purple-600 scale-110' : 'border-white'}`} style={{ background: c }} />
-                        ))}</div>
-                        <div className="flex gap-1.5 overflow-x-auto no-scrollbar">{SOCK_STYLES.map(([k, l]) => (
-                          <button key={k} onClick={() => saveMyProfile({ avatar: { ...av, sockStyle: k } })} className={`px-2.5 py-1.5 rounded-xl font-bold shrink-0 ${av.sockStyle === k ? 'bg-sky-500 text-white' : 'bg-sky-50 text-sky-700'}`}>{l}</button>
-                        ))}</div>
-                        <div className="font-bold text-slate-400">Màu mắt</div>
-                        <div className="flex gap-1.5 flex-wrap">{EYE_COLORS.map(c => (
-                          <button key={c} onClick={() => saveMyProfile({ avatar: { ...av, eyeColor: c } })} className={`w-5 h-5 rounded-full border-2 ${av.eyeColor === c ? 'border-purple-600 scale-110' : 'border-white'}`} style={{ background: c }} />
-                        ))}</div>
-                        <div className="font-bold text-slate-400">Phụ kiện & Vật nuôi</div>
-                        <div className="flex gap-1.5 overflow-x-auto no-scrollbar">{ACCESSORIES.map(([k, l]) => (
-                          <button key={k} onClick={() => saveMyProfile({ avatar: { ...av, accessory: k } })} className={`px-2.5 py-1.5 rounded-xl font-bold shrink-0 ${av.accessory === k ? 'bg-purple-500 text-white' : 'bg-purple-50 text-purple-700'}`}>{l}</button>
-                        ))}</div>
-                        <div className="flex gap-1.5 overflow-x-auto no-scrollbar">{PETS.map(([k, l]) => (
-                          <button key={k} onClick={() => saveMyProfile({ avatar: { ...av, pet: k } })} className={`px-2.5 py-1.5 rounded-xl font-bold shrink-0 ${av.pet === k ? 'bg-emerald-500 text-white' : 'bg-emerald-50 text-emerald-700'}`}>{l}</button>
-                        ))}</div>
+
+                      <div className="space-y-2 text-[11px] max-h-[390px] overflow-y-auto pr-1">
+                        <div className="cust-box space-y-1.5">
+                          <div className="font-extrabold text-purple-700">Giới tính & Màu da</div>
+                          <div className="flex gap-1.5">{GENDERS.map(([k, l]) => (
+                            <button key={k} onClick={() => saveMyProfile({ avatar: { ...av, gender: k } })} className={`cust-tile flex-1 py-1.5 font-bold ${av.gender === k ? 'cust-tile-active text-purple-700' : 'text-slate-600'}`}>{l}</button>
+                          ))}</div>
+                          <div className="flex gap-2 pt-0.5">{SKIN_COLORS.map(c => (
+                            <button key={c} onClick={() => saveMyProfile({ avatar: { ...av, skinColor: c } })} className={`w-6 h-6 rounded-full border-2 ${av.skinColor === c ? 'border-purple-600 scale-110' : 'border-white'}`} style={{ background: c }} />
+                          ))}</div>
+                        </div>
+
+                        <div className="cust-box space-y-1.5">
+                          <div className="font-extrabold text-purple-700">🦱 Tóc, Mái & Phụ kiện tóc</div>
+                          <div className="grid grid-cols-4 gap-1.5">{HAIR_STYLES.map(([k, l]) => (
+                            <button key={k} onClick={() => saveMyProfile({ avatar: { ...av, hairStyle: k } })} className={`cust-tile py-1.5 px-1 font-bold truncate ${av.hairStyle === k ? 'cust-tile-active text-purple-700' : 'text-slate-600'}`}>{l}</button>
+                          ))}</div>
+                          <div className="flex gap-1.5 overflow-x-auto no-scrollbar">{BANG_STYLES.map(([k, l]) => (
+                            <button key={k} onClick={() => saveMyProfile({ avatar: { ...av, bangStyle: k } })} className={`cust-tile px-2.5 py-1 font-bold shrink-0 ${av.bangStyle === k ? 'cust-tile-active text-purple-700' : 'text-slate-600'}`}>{l}</button>
+                          ))}</div>
+                          <div className="flex gap-1.5 overflow-x-auto no-scrollbar">{HAIR_ACCESSORIES.map(([k, l]) => (
+                            <button key={k} onClick={() => saveMyProfile({ avatar: { ...av, hairAcc: k } })} className={`cust-tile px-2.5 py-1 font-bold shrink-0 ${av.hairAcc === k ? 'cust-tile-active text-purple-700' : 'text-slate-600'}`}>{l}</button>
+                          ))}</div>
+                          <div className="flex gap-1.5 flex-wrap pt-0.5">{HAIR_COLORS.map(c => (
+                            <button key={c} onClick={() => saveMyProfile({ avatar: { ...av, hairColor: c } })} className={`w-5 h-5 rounded-full border-2 ${av.hairColor === c ? 'border-purple-600 scale-110' : 'border-white'}`} style={{ background: c }} />
+                          ))}</div>
+                        </div>
+
+                        <div className="cust-box space-y-1.5">
+                          <div className="font-extrabold text-purple-700">👗 Trang phục</div>
+                          <div className="grid grid-cols-4 gap-1.5">{OUTFIT_STYLES.map(([k, l]) => (
+                            <button key={k} onClick={() => saveMyProfile({ avatar: { ...av, outfitStyle: k } })} className={`cust-tile py-1.5 px-1 font-bold truncate ${av.outfitStyle === k ? 'cust-tile-active text-purple-700' : 'text-slate-600'}`}>{l}</button>
+                          ))}</div>
+                          <div className="flex gap-1.5 flex-wrap pt-0.5">{OUTFIT_COLORS.map(c => (
+                            <button key={c} onClick={() => saveMyProfile({ avatar: { ...av, outfitColor: c } })} className={`w-5 h-5 rounded-full border-2 ${av.outfitColor === c ? 'border-purple-600 scale-110' : 'border-white'}`} style={{ background: c }} />
+                          ))}</div>
+                        </div>
+
+                        <div className="cust-box space-y-1.5">
+                          <div className="font-extrabold text-purple-700">👟 Giày & 🧦 Tất</div>
+                          <div className="flex gap-1.5 overflow-x-auto no-scrollbar">{SHOE_STYLES.map(([k, l]) => (
+                            <button key={k} onClick={() => saveMyProfile({ avatar: { ...av, shoeStyle: k } })} className={`cust-tile px-2.5 py-1.5 font-bold shrink-0 ${av.shoeStyle === k ? 'cust-tile-active text-purple-700' : 'text-slate-600'}`}>{l}</button>
+                          ))}</div>
+                          <div className="flex gap-1.5 overflow-x-auto no-scrollbar">{SOCK_STYLES.map(([k, l]) => (
+                            <button key={k} onClick={() => saveMyProfile({ avatar: { ...av, sockStyle: k } })} className={`cust-tile px-2.5 py-1.5 font-bold shrink-0 ${av.sockStyle === k ? 'cust-tile-active text-purple-700' : 'text-slate-600'}`}>{l}</button>
+                          ))}</div>
+                        </div>
+
+                        <div className="cust-box space-y-1.5">
+                          <div className="font-extrabold text-purple-700">🎀 Phụ kiện</div>
+                          <div className="grid grid-cols-4 gap-1.5">{ACCESSORIES.map(([k, l]) => (
+                            <button key={k} onClick={() => saveMyProfile({ avatar: { ...av, accessory: k } })} className={`cust-tile py-1.5 px-1 font-bold truncate ${av.accessory === k ? 'cust-tile-active text-purple-700' : 'text-slate-600'}`}>{l}</button>
+                          ))}</div>
+                        </div>
+
+                        <div className="cust-box space-y-1.5">
+                          <div className="font-extrabold text-purple-700">👜 Túi xách</div>
+                          <div className="grid grid-cols-4 gap-1.5">{BAG_STYLES.map(([k, l]) => (
+                            <button key={k} onClick={() => saveMyProfile({ avatar: { ...av, bag: k } })} className={`cust-tile py-1.5 px-1 font-bold truncate ${av.bag === k ? 'cust-tile-active text-purple-700' : 'text-slate-600'}`}>{l}</button>
+                          ))}</div>
+                        </div>
+
+                        <div className="cust-box space-y-1.5">
+                          <div className="font-extrabold text-purple-700">👒 Mũ</div>
+                          <div className="grid grid-cols-4 gap-1.5">{HAT_STYLES.map(([k, l]) => (
+                            <button key={k} onClick={() => saveMyProfile({ avatar: { ...av, hat: k } })} className={`cust-tile py-1.5 px-1 font-bold truncate ${av.hat === k ? 'cust-tile-active text-purple-700' : 'text-slate-600'}`}>{l}</button>
+                          ))}</div>
+                        </div>
+
+                        <div className="cust-box space-y-1.5">
+                          <div className="font-extrabold text-purple-700">💎 Khác & 🐾 Thú cưng</div>
+                          <div className="grid grid-cols-4 gap-1.5">{EXTRA_ITEMS.map(([k, l]) => (
+                            <button key={k} onClick={() => saveMyProfile({ avatar: { ...av, extraItem: k } })} className={`cust-tile py-1.5 px-1 font-bold truncate ${av.extraItem === k ? 'cust-tile-active text-purple-700' : 'text-slate-600'}`}>{l}</button>
+                          ))}</div>
+                          <div className="flex gap-1.5 overflow-x-auto no-scrollbar pt-1">{PETS.map(([k, l]) => (
+                            <button key={k} onClick={() => saveMyProfile({ avatar: { ...av, pet: k } })} className={`cust-tile px-2.5 py-1.5 font-bold shrink-0 ${av.pet === k ? 'cust-tile-active text-purple-700' : 'text-slate-600'}`}>{l}</button>
+                          ))}</div>
+                        </div>
                       </div>
                     </section>
 
-                    <section className={`lg:col-span-8 pastel-card p-3.5 sm:p-4 space-y-3 ${mobileSplit === 'space' ? 'block' : 'hidden md:block'}`}>
+                    <section className={`lg:col-span-7 pastel-card p-3.5 sm:p-4 space-y-3 ${mobileSplit === 'space' ? 'block' : 'hidden md:block'}`}>
                       <div className="flex items-center justify-between gap-2 flex-wrap">
                         <h2 className="font-extrabold text-purple-700 text-sm sm:text-base">{currentRoom.icon} {currentRoom.name} <span className="text-[11px] font-bold text-emerald-600">· {roomOthers.length + 1} online</span></h2>
                         <div className="flex items-center gap-1.5">
-                          <button onClick={() => setSpaceZoom(z => Math.max(0.7, +(z - 0.15).toFixed(2)))} className="px-2.5 py-1 rounded-full bg-purple-50 text-purple-700 text-xs font-extrabold">−</button>
+                          <button onClick={() => setSpaceZoom(z => Math.max(0.8, +(z - 0.15).toFixed(2)))} className="px-2.5 py-1 rounded-full bg-purple-50 text-purple-700 text-xs font-extrabold">−</button>
                           <span className="text-[11px] font-bold text-slate-500 w-10 text-center">{Math.round(spaceZoom * 100)}%</span>
                           <button onClick={() => setSpaceZoom(z => Math.min(2, +(z + 0.15).toFixed(2)))} className="px-2.5 py-1 rounded-full bg-purple-50 text-purple-700 text-xs font-extrabold">+</button>
                           <button onClick={() => { setSpaceZoom(1); setSpacePan({ x: 0, y: 0 }); }} className="px-2.5 py-1 rounded-full bg-purple-50 text-purple-600 text-[11px] font-bold">Reset</button>
-                          <button onClick={() => { setActiveChat({ type: 'room', targetId: roomId, title: `Phòng ${currentRoom.name}` }); setChatDrawerOpen(true); }}
-                            className="text-xs font-bold text-purple-600 bg-purple-100 px-3 py-1 rounded-full">Chat phòng</button>
+                          <button onClick={() => { setActiveChat({ type: 'room', targetId: roomId, title: `Phòng ${currentRoom.name}` }); setChatDrawerOpen(true); }} className="text-xs font-bold text-purple-600 bg-purple-100 px-3 py-1 rounded-full">Chat phòng</button>
                         </div>
                       </div>
                       <div className="flex gap-1.5 overflow-x-auto no-scrollbar pb-1">{ROOMS.map(r => (
                         <button key={r.id} onClick={() => { setRoomId(r.id); saveMyProfile({ room_id: r.id }); }} className={`px-3.5 py-1.5 rounded-full text-xs font-bold shrink-0 ${roomId === r.id ? 'bg-purple-500 text-white' : 'bg-purple-50 text-purple-700'}`}>{r.icon} {r.name}</button>
                       ))}</div>
+                      {/* Nền cố định phủ kín 100% khung để không bao giờ bị cắt ngang khi pan/zoom */}
                       <div className="relative w-full h-[64vw] min-h-[340px] max-h-[520px] rounded-2xl overflow-hidden border-2 border-purple-200 select-none touch-none cursor-grab active:cursor-grabbing"
                         style={{ background: currentRoom.bg }}
                         onPointerDown={(e) => { if (e.target === e.currentTarget || e.target.dataset?.panable === '1') panRef.current = { sx: e.clientX, sy: e.clientY, ox: spacePan.x, oy: spacePan.y }; }}>
+                        <div data-panable="1" className="absolute bottom-0 inset-x-0 h-[36%] opacity-55 pointer-events-none" style={{ background: currentRoom.floor }} />
+                        <RoomBackdrop roomId={roomId} />
                         <div ref={stageRef} data-panable="1" className="relative w-full h-full origin-center transition-transform duration-75"
                           style={{ transform: `translate(${spacePan.x}px, ${spacePan.y}px) scale(${spaceZoom})` }}>
-                          <div data-panable="1" className="absolute bottom-0 inset-x-0 h-[36%] opacity-55" style={{ background: currentRoom.floor }} />
-                          <RoomBackdrop roomId={roomId} />
                           {roomOthers.map(u => (
                             <div key={u.id} className="absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center z-10" style={{ left: `${u.x ?? 50}%`, top: `${u.y ?? 62}%` }}>
                               {u.bubble && <div className="mb-0.5 px-2 py-0.5 rounded-xl bg-white/95 text-[10px] font-bold shadow whitespace-nowrap">{u.bubble}</div>}
@@ -1510,12 +1241,8 @@
                 <div className="pastel-card p-3.5 sm:p-4 space-y-3">
                   <div className="flex items-center justify-between gap-2 flex-wrap">
                     <div>
-                      <h2 className="font-extrabold text-purple-700 text-base sm:text-lg">
-                        {isVisiting ? `VISIT HOME · Nhà của ${visitTarget.name}` : 'MY HOME · Thiết kế nhà riêng'}
-                      </h2>
-                      <p className="text-[11px] text-slate-500 font-bold">
-                        {isVisiting ? 'Chế độ chỉ tham quan — không thể chỉnh sửa nội thất' : 'Phòng ban đầu trống — chạm đồ trong Kho FURNITURE để trang trí'}
-                      </p>
+                      <h2 className="font-extrabold text-purple-700 text-base sm:text-lg">{isVisiting ? `VISIT HOME · Nhà của ${visitTarget.name}` : 'MY HOME · Thiết kế nhà riêng'}</h2>
+                      <p className="text-[11px] text-slate-500 font-bold">{isVisiting ? 'Chế độ chỉ tham quan' : 'Phòng ban đầu trống — chạm đồ trong Kho FURNITURE để trang trí'}</p>
                     </div>
                     <div className="flex items-center gap-1.5 flex-wrap">
                       {isVisiting ? (
@@ -1530,31 +1257,15 @@
                       )}
                     </div>
                   </div>
-
-                  {/* Thanh tab 6 phòng giống ảnh mẫu */}
-                  <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
-                    {HOME_ROOMS.map(r => (
-                      <button key={r.id} onClick={() => { setHomeRoomId(r.id); setSelectedItemId(null); }}
-                        className={`px-4 py-2 rounded-2xl text-xs font-extrabold shrink-0 border transition-all ${homeRoomId === r.id ? 'bg-gradient-to-b from-purple-400 to-purple-500 text-white border-purple-500 shadow' : 'bg-purple-50/70 text-purple-700 border-purple-100 hover:bg-white'}`}>
-                        {r.icon} {r.name}
-                      </button>
-                    ))}
-                  </div>
-
+                  <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">{HOME_ROOMS.map(r => (
+                    <button key={r.id} onClick={() => { setHomeRoomId(r.id); setSelectedItemId(null); }} className={`px-4 py-2 rounded-2xl text-xs font-extrabold shrink-0 border transition-all ${homeRoomId === r.id ? 'bg-gradient-to-b from-purple-400 to-purple-500 text-white border-purple-500 shadow' : 'bg-purple-50/70 text-purple-700 border-purple-100 hover:bg-white'}`}>{r.icon} {r.name}</button>
+                  ))}</div>
                   <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">
                     <div className={showFurniture && !isVisiting ? 'lg:col-span-8' : 'lg:col-span-12'}>
-                      <div ref={homeStageRef} onPointerDown={() => setSelectedItemId(null)}
-                        className="relative w-full h-[64vw] min-h-[340px] max-h-[520px] rounded-3xl overflow-hidden border-2 border-purple-200 select-none touch-none shadow-inner"
-                        style={{ background: currentHomeRoom.wall }}>
+                      <div ref={homeStageRef} onPointerDown={() => setSelectedItemId(null)} className="relative w-full h-[64vw] min-h-[340px] max-h-[520px] rounded-3xl overflow-hidden border-2 border-purple-200 select-none touch-none shadow-inner" style={{ background: currentHomeRoom.wall }}>
                         <HomeRoomBackdrop roomId={homeRoomId} />
                         {roomFurnItems.map(it => (
-                          <div key={it.id}
-                            onPointerDown={(e) => {
-                              e.stopPropagation();
-                              if (isVisiting) return;
-                              setSelectedItemId(it.id);
-                              furnDragRef.current = it.id;
-                            }}
+                          <div key={it.id} onPointerDown={(e) => { e.stopPropagation(); if (isVisiting) return; setSelectedItemId(it.id); furnDragRef.current = it.id; }}
                             className={`anim-pop absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center ${isVisiting ? 'pointer-events-none' : 'cursor-grab active:cursor-grabbing'} ${selectedItemId === it.id && !isVisiting ? 'ring-2 ring-purple-500 rounded-2xl bg-white/30' : ''}`}
                             style={{ left: `${it.x}%`, top: `${it.y}%`, transform: `translate(-50%, -50%) scale(${it.scale || 1}) rotate(${it.rotate || 0}deg)` }}>
                             <FurnitureSVG type={it.type} color={it.color} />
@@ -1562,13 +1273,10 @@
                         ))}
                         {roomFurnItems.length === 0 && (
                           <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                            <span className="px-4 py-2 rounded-2xl bg-white/85 text-purple-600 text-xs font-extrabold shadow border border-purple-100">
-                              {isVisiting ? 'Phòng này đang để trống' : 'Phòng trống — chọn đồ trong Kho FURNITURE để đặt vào'}
-                            </span>
+                            <span className="px-4 py-2 rounded-2xl bg-white/85 text-purple-600 text-xs font-extrabold shadow border border-purple-100">{isVisiting ? 'Phòng này đang để trống' : 'Phòng trống — chọn đồ trong Kho FURNITURE để đặt vào'}</span>
                           </div>
                         )}
                       </div>
-
                       {!isVisiting && selectedItem && (
                         <div className="mt-2.5 p-3 rounded-2xl bg-purple-50/90 border border-purple-200 flex flex-wrap items-center gap-2 text-xs">
                           <span className="font-extrabold text-purple-700 mr-1">{selectedItem.label}</span>
@@ -1583,21 +1291,15 @@
                         </div>
                       )}
                     </div>
-
                     {!isVisiting && showFurniture && (
                       <div className="lg:col-span-4 bg-gradient-to-b from-purple-50/80 to-pink-50/50 border border-purple-100 rounded-3xl p-3 space-y-2.5 max-h-[520px] overflow-y-auto">
-                        <div className="flex items-center justify-between px-1">
-                          <div className="font-extrabold text-purple-700 text-sm">Kho FURNITURE · {currentHomeRoom.name}</div>
-                        </div>
-                        <div className="grid grid-cols-2 gap-2.5">
-                          {(FURNITURE_CATALOG[homeRoomId] || []).map(tpl => (
-                            <button key={tpl.type} onClick={() => addFurniture(tpl)}
-                              className="furn-card p-2.5 flex flex-col items-center gap-1">
-                              <div className="scale-90 h-16 flex items-center justify-center"><FurnitureSVG type={tpl.type} color={tpl.color} /></div>
-                              <span className="text-[11px] font-extrabold text-slate-700">{tpl.label}</span>
-                            </button>
-                          ))}
-                        </div>
+                        <div className="font-extrabold text-purple-700 text-sm px-1">Kho FURNITURE · {currentHomeRoom.name}</div>
+                        <div className="grid grid-cols-2 gap-2.5">{(FURNITURE_CATALOG[homeRoomId] || []).map(tpl => (
+                          <button key={tpl.type} onClick={() => addFurniture(tpl)} className="furn-card p-2.5 flex flex-col items-center gap-1">
+                            <div className="scale-90 h-16 flex items-center justify-center"><FurnitureSVG type={tpl.type} color={tpl.color} /></div>
+                            <span className="text-[11px] font-extrabold text-slate-700">{tpl.label}</span>
+                          </button>
+                        ))}</div>
                       </div>
                     )}
                   </div>
@@ -1606,18 +1308,13 @@
 
               {tab === 'user_profile' && viewingProfile && (
                 <div className="pastel-card p-5 max-w-md mx-auto text-center space-y-4">
-                  <div className="flex justify-center items-end gap-2">
-                    <ChibiAvatar cfg={viewingProfile.avatar} size={125} />
-                    <PetSprite pet={viewingProfile.avatar?.pet} size={30} />
-                  </div>
+                  <div className="flex justify-center items-end gap-2"><ChibiAvatar cfg={viewingProfile.avatar} size={125} /><PetSprite pet={viewingProfile.avatar?.pet} size={30} /></div>
                   <h2 className="text-xl font-extrabold text-purple-700">{viewingProfile.name}</h2>
                   <p className="text-sm font-bold text-purple-500">@{viewingProfile.id}</p>
                   <p className="text-xs text-slate-500">{viewingProfile.bio || 'Thành viên ChibiVerse'}</p>
                   <div className="flex gap-2 justify-center flex-wrap">
                     <button onClick={() => openVisitHome(viewingProfile)} className="px-4 py-2.5 rounded-xl bg-pink-500 text-white text-xs font-extrabold shadow">🏠 HOME</button>
-                    <button onClick={() => toggleFollow(viewingProfile.id)} className="px-4 py-2.5 rounded-xl bg-purple-100 text-purple-700 text-xs font-bold">
-                      {getRelation(viewingProfile) === 'unfollowed' ? '+ Follow' : 'Bỏ FL'}
-                    </button>
+                    <button onClick={() => toggleFollow(viewingProfile.id)} className="px-4 py-2.5 rounded-xl bg-purple-100 text-purple-700 text-xs font-bold">{getRelation(viewingProfile) === 'unfollowed' ? '+ Follow' : 'Bỏ FL'}</button>
                     <button onClick={() => { setActiveChat({ type: 'dm', targetId: [me.id, viewingProfile.id].sort().join('_'), title: `@${viewingProfile.id}` }); setChatDrawerOpen(true); }} className="px-4 py-2.5 rounded-xl bg-purple-500 text-white text-xs font-bold">Nhắn tin</button>
                   </div>
                   <button onClick={() => setTab('friends')} className="text-xs text-slate-400 hover:underline">← Quay lại tìm kiếm</button>
@@ -1642,15 +1339,11 @@
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-1.5">
                               <button onClick={() => openUserProfile(u)} className="font-extrabold text-sm truncate hover:underline">{u.name}</button>
-                              <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${rel === 'friends' ? 'bg-emerald-100 text-emerald-700' : rel === 'following' ? 'bg-purple-100 text-purple-700' : 'bg-slate-200 text-slate-600'}`}>
-                                {rel === 'friends' ? 'Bạn bè' : rel === 'following' ? 'Đã FL' : 'Chưa FL'}
-                              </span>
+                              <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${rel === 'friends' ? 'bg-emerald-100 text-emerald-700' : rel === 'following' ? 'bg-purple-100 text-purple-700' : 'bg-slate-200 text-slate-600'}`}>{rel === 'friends' ? 'Bạn bè' : rel === 'following' ? 'Đã FL' : 'Chưa FL'}</span>
                             </div>
                             <div className="text-[11px] text-purple-500 font-bold">@{u.id}</div>
                             <div className="flex gap-1.5 mt-2 flex-wrap">
-                              <button onClick={() => toggleFollow(u.id)} className={`px-3 py-1.5 rounded-xl text-xs font-bold ${rel === 'unfollowed' ? 'bg-rose-500 text-white' : 'bg-white text-slate-700 border border-slate-200'}`}>
-                                {rel === 'unfollowed' ? '+ Follow' : 'Bỏ FL'}
-                              </button>
+                              <button onClick={() => toggleFollow(u.id)} className={`px-3 py-1.5 rounded-xl text-xs font-bold ${rel === 'unfollowed' ? 'bg-rose-500 text-white' : 'bg-white text-slate-700 border border-slate-200'}`}>{rel === 'unfollowed' ? '+ Follow' : 'Bỏ FL'}</button>
                               <button onClick={() => { setActiveChat({ type: 'dm', targetId: dmKey.replace('dm:', ''), title: `@${u.id}` }); setChatDrawerOpen(true); }} className="px-3 py-1.5 rounded-xl text-xs font-bold bg-purple-500 text-white">Nhắn</button>
                               <button onClick={() => openVisitHome(u)} className="px-3 py-1.5 rounded-xl text-xs font-bold bg-pink-100 text-pink-700">🏠 HOME</button>
                             </div>
@@ -1679,14 +1372,12 @@
                     })}</div>
                     <button type="submit" className="px-4 py-2.5 rounded-xl bg-purple-500 text-white text-xs font-bold">+ Tạo nhóm</button>
                   </form>
-                  <div className="pastel-card p-4 space-y-2">
-                    {groups.map(g => (
-                      <div key={g.id} onClick={() => { setActiveChat({ type: 'group', targetId: g.id, title: g.name }); setChatDrawerOpen(true); }} className="p-3.5 rounded-2xl bg-pink-50 cursor-pointer flex justify-between">
-                        <span className="font-extrabold text-sm text-purple-800">👥 {g.name}</span>
-                        <span className="text-xs font-bold text-pink-600">{g.members.length} TV →</span>
-                      </div>
-                    ))}
-                  </div>
+                  <div className="pastel-card p-4 space-y-2">{groups.map(g => (
+                    <div key={g.id} onClick={() => { setActiveChat({ type: 'group', targetId: g.id, title: g.name }); setChatDrawerOpen(true); }} className="p-3.5 rounded-2xl bg-pink-50 cursor-pointer flex justify-between">
+                      <span className="font-extrabold text-sm text-purple-800">👥 {g.name}</span>
+                      <span className="text-xs font-bold text-pink-600">{g.members.length} TV →</span>
+                    </div>
+                  ))}</div>
                 </div>
               )}
 
@@ -1722,14 +1413,10 @@
                   ))}
                 </div>
                 {showScrollBottom && (
-                  <button onClick={() => scrollToBottom(true)} className="absolute bottom-2 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-purple-600 text-white text-[11px] font-bold shadow-lg">
-                    ↓ Tin nhắn mới nhất
-                  </button>
+                  <button onClick={() => scrollToBottom(true)} className="absolute bottom-2 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-purple-600 text-white text-[11px] font-bold shadow-lg">↓ Tin nhắn mới nhất</button>
                 )}
               </div>
-              <div className="px-2.5 py-1.5 flex gap-1.5 overflow-x-auto no-scrollbar bg-purple-50 shrink-0">
-                {STICKERS.map(s => <button key={s} onClick={() => sendMessage(s)} className="px-2.5 py-1 rounded-lg bg-white text-xs font-bold text-purple-700 shrink-0">{s}</button>)}
-              </div>
+              <div className="px-2.5 py-1.5 flex gap-1.5 overflow-x-auto no-scrollbar bg-purple-50 shrink-0">{STICKERS.map(s => <button key={s} onClick={() => sendMessage(s)} className="px-2.5 py-1 rounded-lg bg-white text-xs font-bold text-purple-700 shrink-0">{s}</button>)}</div>
               <form onSubmit={e => { e.preventDefault(); sendMessage(); }} className="p-2.5 flex gap-2 bg-white border-t border-purple-100 safe-bottom shrink-0">
                 <input value={draftMsg} onChange={e => setDraftMsg(e.target.value)} placeholder="Nhắn tin..." className="flex-1 px-3.5 py-2.5 rounded-xl border border-purple-200 text-sm focus:outline-none" />
                 <button type="submit" className="px-4 py-2.5 rounded-xl bg-purple-500 text-white text-xs font-bold">Gửi</button>

@@ -1382,67 +1382,132 @@
                 <div className="pastel-card p-3.5 sm:p-4 space-y-3">
                   <div className="flex items-center justify-between gap-2 flex-wrap">
                     <div>
-                      <h2 className="font-extrabold text-purple-700 text-base sm:text-lg">{isVisiting ? `VISIT HOME · Nhà của ${visitTarget.name}` : 'MY HOME · Thiết kế nhà riêng'}</h2>
-                      <p className="text-[11px] text-slate-500 font-bold">{isVisiting ? 'Chế độ chỉ tham quan' : 'Phòng ban đầu trống — chạm đồ trong Kho FURNITURE để trang trí'}</p>
+                      <h2 className="font-extrabold text-purple-700 text-base sm:text-lg">
+                        {isVisiting ? `VISIT HOME · Nhà của ${visitTarget.name}` : 'MY HOME · Thiết kế nhà riêng'}
+                      </h2>
+                      <p className="text-[11px] text-slate-500 font-bold">
+                        {isVisiting ? 'Chế độ chỉ tham quan' : 'Phòng ban đầu trống — chạm đồ trong Kho FURNITURE để trang trí'}
+                      </p>
                     </div>
                     <div className="flex items-center gap-1.5 flex-wrap">
                       {isVisiting ? (
-                        <button onClick={() => { setVisitTarget(null); setTab('user_profile'); }} className="px-3.5 py-2 rounded-xl bg-purple-500 text-white text-xs font-extrabold">← BACK TO PROFILE</button>
+                        <button
+                          type="button"
+                          onClick={() => { setVisitTarget(null); setTab('user_profile'); }}
+                          className="px-3.5 py-2 rounded-xl bg-purple-500 text-white text-xs font-extrabold"
+                        >
+                          ← BACK TO PROFILE
+                        </button>
                       ) : (
                         <>
-                          <button onClick={() => setShowFurniture(o => !o)} className={`px-3.5 py-2 rounded-xl text-xs font-extrabold ${showFurniture ? 'bg-pink-500 text-white shadow' : 'bg-pink-100 text-pink-700'}`}>🪑 FURNITURE</button>
-                          <button onClick={undoHome} disabled={!homeHistory.past.length} className="px-2.5 py-2 rounded-xl bg-purple-50 text-purple-700 text-xs font-bold disabled:opacity-40">↩ UNDO</button>
-                          <button onClick={redoHome} disabled={!homeHistory.future.length} className="px-2.5 py-2 rounded-xl bg-purple-50 text-purple-700 text-xs font-bold disabled:opacity-40">↪ REDO</button>
-                          <button onClick={saveMyHome} className="px-3.5 py-2 rounded-xl bg-emerald-500 text-white text-xs font-extrabold shadow">💾 SAVE</button>
+                          <button
+                            type="button"
+                            onClick={() => setShowFurniture(o => !o)}
+                            className={`px-3.5 py-2 rounded-xl text-xs font-extrabold ${showFurniture ? 'bg-pink-500 text-white shadow' : 'bg-pink-100 text-pink-700'}`}
+                          >
+                            🪑 FURNITURE
+                          </button>
+                          <button type="button" onClick={undoHome} disabled={!homeHistory.past.length} className="px-2.5 py-2 rounded-xl bg-purple-50 text-purple-700 text-xs font-bold disabled:opacity-40">↩ UNDO</button>
+                          <button type="button" onClick={redoHome} disabled={!homeHistory.future.length} className="px-2.5 py-2 rounded-xl bg-purple-50 text-purple-700 text-xs font-bold disabled:opacity-40">↪ REDO</button>
+                          <button type="button" onClick={saveMyHome} className="px-3.5 py-2 rounded-xl bg-emerald-500 text-white text-xs font-extrabold shadow">💾 SAVE</button>
                         </>
                       )}
                     </div>
                   </div>
-                  <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">{HOME_ROOMS.map(r => (
-                    <button key={r.id} onClick={() => { setHomeRoomId(r.id); setSelectedItemId(null); }} className={`px-4 py-2 rounded-2xl text-xs font-extrabold shrink-0 border transition-all ${homeRoomId === r.id ? 'bg-gradient-to-b from-purple-400 to-purple-500 text-white border-purple-500 shadow' : 'bg-purple-50/70 text-purple-700 border-purple-100 hover:bg-white'}`}>{r.icon} {r.name}</button>
-                  ))}</div>
+
+                  <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+                    {HOME_ROOMS.map(r => (
+                      <button
+                        type="button"
+                        key={r.id}
+                        onClick={() => { setHomeRoomId(r.id); setSelectedItemId(null); }}
+                        className={`px-4 py-2 rounded-2xl text-xs font-extrabold shrink-0 border transition-all ${homeRoomId === r.id ? 'bg-gradient-to-b from-purple-400 to-purple-500 text-white border-purple-500 shadow' : 'bg-purple-50/70 text-purple-700 border-purple-100 hover:bg-white'}`}
+                      >
+                        {r.icon} {r.name}
+                      </button>
+                    ))}
+                  </div>
+
                   <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">
                     <div className={showFurniture && !isVisiting ? 'lg:col-span-8' : 'lg:col-span-12'}>
-                      <div ref={homeStageRef} onPointerDown={() => setSelectedItemId(null)} className="relative w-full h-[64vw] min-h-[340px] max-h-[520px] rounded-3xl overflow-hidden border-2 border-purple-200 select-none touch-none shadow-inner" style={{ background: currentHomeRoom.wall }}>
+                      <div
+                        ref={homeStageRef}
+                        onPointerDown={() => setSelectedItemId(null)}
+                        className="relative w-full aspect-[16/9] min-h-[210px] max-h-[540px] mx-auto rounded-3xl overflow-hidden border-2 border-purple-200 select-none touch-none shadow-inner"
+                        style={{ background: currentHomeRoom.wall }}
+                      >
                         <HomeRoomBackdrop roomId={homeRoomId} />
+                        <div className="absolute top-3 left-3 z-20 pointer-events-none flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/85 backdrop-blur border border-purple-100 text-[11px] font-extrabold text-purple-700 shadow-sm">
+                          <span>{currentHomeRoom.icon}</span>
+                          <span>{currentHomeRoom.name}</span>
+                          <span className="text-slate-400">· {roomFurnItems.length} món</span>
+                        </div>
                         {roomFurnItems.map(it => (
-                          <div key={it.id} onPointerDown={(e) => { e.stopPropagation(); if (isVisiting) return; setSelectedItemId(it.id); furnDragRef.current = it.id; }}
-                            className={`anim-pop absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center ${isVisiting ? 'pointer-events-none' : 'cursor-grab active:cursor-grabbing'} ${selectedItemId === it.id && !isVisiting ? 'ring-2 ring-purple-500 rounded-2xl bg-white/30' : ''}`}
-                            style={{ left: `${it.x}%`, top: `${it.y}%`, transform: `translate(-50%, -50%) scale(${it.scale || 1}) rotate(${it.rotate || 0}deg)` }}>
-                            <FurnitureSVG type={it.type} color={it.color} />
+                          <div
+                            key={it.id}
+                            onPointerDown={(e) => {
+                              e.stopPropagation();
+                              if (isVisiting) return;
+                              setSelectedItemId(it.id);
+                              furnDragRef.current = it.id;
+                            }}
+                            className={`anim-pop absolute flex flex-col items-center ${isVisiting ? 'pointer-events-none' : 'cursor-grab active:cursor-grabbing'} ${selectedItemId === it.id && !isVisiting ? 'ring-2 ring-purple-500 rounded-2xl bg-white/30' : ''}`}
+                            style={{
+                              left: `${it.x}%`,
+                              top: `${it.y}%`,
+                              transform: `translate(-50%, -50%) scale(${(it.scale || 1) * 0.92}) rotate(${it.rotate || 0}deg)`,
+                            }}
+                          >
+                            <div className="drop-shadow-[0_6px_6px_rgba(76,29,149,0.14)]">
+                              <FurnitureSVG type={it.type} color={it.color} />
+                            </div>
                           </div>
                         ))}
                         {roomFurnItems.length === 0 && (
                           <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                            <span className="px-4 py-2 rounded-2xl bg-white/85 text-purple-600 text-xs font-extrabold shadow border border-purple-100">{isVisiting ? 'Phòng này đang để trống' : 'Phòng trống — chọn đồ trong Kho FURNITURE để đặt vào'}</span>
+                            <span className="px-4 py-2 rounded-2xl bg-white/85 text-purple-600 text-xs font-extrabold shadow border border-purple-100">
+                              {isVisiting ? 'Phòng này đang để trống' : 'Phòng trống — chọn đồ trong Kho FURNITURE để đặt vào'}
+                            </span>
                           </div>
                         )}
                       </div>
+
                       {!isVisiting && selectedItem && (
                         <div className="mt-2.5 p-3 rounded-2xl bg-purple-50/90 border border-purple-200 flex flex-wrap items-center gap-2 text-xs">
                           <span className="font-extrabold text-purple-700 mr-1">{selectedItem.label}</span>
-                          <button onClick={() => updateSelectedFurniture({ scale: Math.max(0.5, +((selectedItem.scale || 1) - 0.15).toFixed(2)) })} className="px-2.5 py-1 rounded-lg bg-white border border-purple-100 font-bold">−</button>
-                          <button onClick={() => updateSelectedFurniture({ scale: Math.min(2, +((selectedItem.scale || 1) + 0.15).toFixed(2)) })} className="px-2.5 py-1 rounded-lg bg-white border border-purple-100 font-bold">+</button>
-                          <button onClick={() => updateSelectedFurniture({ rotate: (selectedItem.rotate || 0) - 15 })} className="px-2.5 py-1 rounded-lg bg-white border border-purple-100 font-bold">↺</button>
-                          <button onClick={() => updateSelectedFurniture({ rotate: (selectedItem.rotate || 0) + 15 })} className="px-2.5 py-1 rounded-lg bg-white border border-purple-100 font-bold">↻</button>
-                          <div className="flex gap-1">{FURN_COLORS.map(c => (
-                            <button key={c} onClick={() => updateSelectedFurniture({ color: c })} className={`w-5 h-5 rounded-full border-2 ${selectedItem.color === c ? 'border-purple-600 scale-110' : 'border-white'}`} style={{ background: c }} />
-                          ))}</div>
-                          <button onClick={deleteSelectedFurniture} className="ml-auto px-3 py-1 rounded-lg bg-rose-500 text-white font-bold">🗑 Xóa</button>
+                          <button type="button" onClick={() => updateSelectedFurniture({ scale: Math.max(0.5, +((selectedItem.scale || 1) - 0.15).toFixed(2)) })} className="px-2.5 py-1 rounded-lg bg-white border border-purple-100 font-bold">−</button>
+                          <button type="button" onClick={() => updateSelectedFurniture({ scale: Math.min(2, +((selectedItem.scale || 1) + 0.15).toFixed(2)) })} className="px-2.5 py-1 rounded-lg bg-white border border-purple-100 font-bold">+</button>
+                          <button type="button" onClick={() => updateSelectedFurniture({ rotate: (selectedItem.rotate || 0) - 15 })} className="px-2.5 py-1 rounded-lg bg-white border border-purple-100 font-bold">↺</button>
+                          <button type="button" onClick={() => updateSelectedFurniture({ rotate: (selectedItem.rotate || 0) + 15 })} className="px-2.5 py-1 rounded-lg bg-white border border-purple-100 font-bold">↻</button>
+                          <div className="flex gap-1">
+                            {FURN_COLORS.map(c => (
+                              <button
+                                type="button"
+                                key={c}
+                                onClick={() => updateSelectedFurniture({ color: c })}
+                                className={`w-5 h-5 rounded-full border-2 ${selectedItem.color === c ? 'border-purple-600 scale-110' : 'border-white'}`}
+                                style={{ background: c }}
+                              />
+                            ))}
+                          </div>
+                          <button type="button" onClick={deleteSelectedFurniture} className="ml-auto px-3 py-1 rounded-lg bg-rose-500 text-white font-bold">🗑 Xóa</button>
                         </div>
                       )}
                     </div>
+
                     {!isVisiting && showFurniture && (
-                      <div className="lg:col-span-4 bg-gradient-to-b from-purple-50/80 to-pink-50/50 border border-purple-100 rounded-3xl p-3 space-y-2.5 max-h-[520px] overflow-y-auto">
+                      <div className="lg:col-span-4 bg-gradient-to-b from-purple-50/80 to-pink-50/50 border border-purple-100 rounded-3xl p-3 space-y-2.5 max-h-[540px] overflow-y-auto">
                         <div className="font-extrabold text-purple-700 text-sm px-1">
                           Kho FURNITURE · {currentHomeRoom.name} {homeRoomId === 'kitchen' ? '🍽️' : homeRoomId === 'rooftop' ? '⛱️' : ''}
                         </div>
-                        <div className="grid grid-cols-2 gap-2.5">{(FURNITURE_CATALOG[homeRoomId] || []).map(tpl => (
-                          <button key={tpl.type} onClick={() => addFurniture(tpl)} className="furn-card p-2.5 flex flex-col items-center gap-1">
-                            <div className="scale-90 h-16 flex items-center justify-center"><FurnitureSVG type={tpl.type} color={tpl.color} /></div>
-                            <span className="text-[11px] font-extrabold text-slate-700">{tpl.label}</span>
-                          </button>
-                        ))}</div>
+                        <div className="grid grid-cols-2 gap-2.5">
+                          {(FURNITURE_CATALOG[homeRoomId] || []).map(tpl => (
+                            <button type="button" key={tpl.type} onClick={() => addFurniture(tpl)} className="furn-card p-2.5 flex flex-col items-center gap-1">
+                              <div className="scale-90 h-16 flex items-center justify-center"><FurnitureSVG type={tpl.type} color={tpl.color} /></div>
+                              <span className="text-[11px] font-extrabold text-slate-700">{tpl.label}</span>
+                            </button>
+                          ))}
+                        </div>
                       </div>
                     )}
                   </div>
